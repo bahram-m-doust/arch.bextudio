@@ -154,16 +154,32 @@ export function modelSection(data, ctx) {
   const title = h('strong', {}, 'مدل سه‌بعدی');
   const message = h('div', {});
   const PRESETS = { iso: { yaw: -0.6, pitch: 0.5 }, front: { yaw: 0, pitch: 0.12 }, top: { yaw: 0, pitch: Math.PI / 2 - 0.001 } };
-  const view = { ...PRESETS.iso, labels: true };
+  const view = { ...PRESETS.iso, labels: false };
   let geo = null;
   let frame = 0;
-  const paint = () => { if (!geo || frame) return; frame = requestAnimationFrame(() => { frame = 0; render(canvas, geo, view); }); };
+  // Rasterize fewer pixels during a drag, then redraw sharply at rest.
+  const paint = () => {
+    if (!geo || frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      const width = last ? 660 : 1650;
+      if (canvas.width !== width) {
+        canvas.width = width;
+        canvas.height = width * 32 / 55;
+      }
+      render(canvas, geo, last ? { ...view, labels: false } : view);
+    });
+  };
   const turn = (dYaw, dPitch) => { view.yaw += dYaw; view.pitch = Math.max(0.08, Math.min(Math.PI / 2 - 0.001, view.pitch + dPitch)); paint(); };
 
   let last = null;
   canvas.addEventListener('pointerdown', (e) => { last = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', (e) => { if (!last) return; turn((e.clientX - last[0]) * 0.008, (e.clientY - last[1]) * 0.006); last = [e.clientX, e.clientY]; });
-  for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, () => { last = null; });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(type, () => {
+    if (!last) return;
+    last = null;
+    paint();
+  });
   canvas.addEventListener('keydown', (e) => {
     const step = { ArrowLeft: [-0.12, 0], ArrowRight: [0.12, 0], ArrowUp: [0, 0.08], ArrowDown: [0, -0.08] }[e.key];
     if (step) { e.preventDefault(); turn(step[0], step[1]); }
@@ -178,7 +194,7 @@ export function modelSection(data, ctx) {
   }).catch((error) => mount(message, alertBox(errorText(error))));
 
   const preset = (key, label) => h('button', { class: 'btn outline small', type: 'button', onclick: () => { Object.assign(view, PRESETS[key]); paint(); } }, label);
-  const names = h('button', { class: 'btn outline small', type: 'button', 'aria-pressed': 'true', onclick: () => { view.labels = !view.labels; names.setAttribute('aria-pressed', String(view.labels)); paint(); } }, 'نام زون‌ها');
+  const names = h('button', { class: 'btn outline small', type: 'button', 'aria-pressed': 'false', onclick: () => { view.labels = !view.labels; names.setAttribute('aria-pressed', String(view.labels)); paint(); } }, 'نام زون‌ها');
   // One archive with the model and its materials: browsers block a second automatic download, and a ZIP keeps the pair together.
   const download = h('button', { class: 'btn outline small', type: 'button', onclick: async () => {
     try {
