@@ -1,0 +1,1620 @@
+{
+ "schema": "architecture-booth-touchpoints-1",
+ "version": "0.31.0",
+ "scope": "exhibition booth; brand-independent. No brand fact is stored here.",
+ "limits": [
+  "No international standard prescribes a mandatory list of booth items; this list is the studio's synthesis of the sources below and its own experience patterns.",
+  "CEIR figures are North American; AUMA is the 2014 edition and its digital part is dated.",
+  "ISO 20121 (event sustainability) was not reviewed and still has to be added for gifts and construction."
+ ],
+ "sources": [
+  {
+   "id": "TP-S1",
+   "title": "ISO 25639-1:2025 Exhibitions and events — Part 1: Vocabulary",
+   "use": "industry vocabulary (types of event, related activities, physical items and printed materials); replaced ISO 25639-1:2008 in April 2025",
+   "access": "scope and structure read from the publisher page on 2026-11-11; full text not read (paid)",
+   "url": "https://www.boutique.afnor.org/en-gb/standard/iso-2563912025/exhibitions-and-events-part-1-vocabulary/xs145054/442642"
+  },
+  {
+   "id": "TP-S2",
+   "title": "AUMA, Successful Participation in Trade Fairs (2014)",
+   "use": "three phases; three stand areas and their ratios; four visitor steps; three recognition distances; cost shares; communication cost items; timetable items",
+   "access": "chapters 1–6 read in full on 2026-11-11; chapters 7–10 read from the table of contents and checklist only",
+   "url": "https://old.eu4business.eu/files/d-successfulparticipationintradefairs-auma.pdf"
+  },
+  {
+   "id": "TP-S3",
+   "title": "CEIR, Maximizing Attendee and Exhibitor Engagement on the Exhibition Floor (2024)",
+   "use": "interactive over static; booth staff as the critical factor; giveaways as top traffic tactic; print versus digital information",
+   "access": "published summaries (IAEE, Trade Show Executive, Northstar Meetings Group) read on 2026-11-11; full report not read (paid); North American data",
+   "url": "https://www.iaee.com/2024/09/10/maximizing-attendee-engagement-effective-in-booth-tactics-for-b2b-exhibitions/"
+  },
+  {
+   "id": "TP-S4",
+   "title": "5E Framework (Conifer Research) and Compelling Experiences Framework (Doblin, 1997)",
+   "use": "five journey stages: entice, enter, engage, exit, extend",
+   "access": "IIT Institute of Design glossary page read on 2026-11-11",
+   "url": "https://id.iit.edu/resource-library/glossary/what-is-the-5e-framework/"
+  }
+ ],
+ "stages": [
+  {
+   "id": "entice",
+   "name_fa": "جذب",
+   "when_fa": "هفته‌ها پیش از نمایشگاه",
+   "visitor_question_fa": "چرا باید به این غرفه بروم؟"
+  },
+  {
+   "id": "enter",
+   "name_fa": "ورود",
+   "when_fa": "از ورودی سالن تا آستانهٔ غرفه",
+   "visitor_question_fa": "این غرفهٔ کیست و کجا بروم؟"
+  },
+  {
+   "id": "engage",
+   "name_fa": "درگیری",
+   "when_fa": "درون غرفه",
+   "visitor_question_fa": "چه چیزی را ببینم، لمس کنم، بپرسم؟"
+  },
+  {
+   "id": "exit",
+   "name_fa": "خروج",
+   "when_fa": "لحظهٔ ترک غرفه",
+   "visitor_question_fa": "چه چیزی با خودم می‌برم؟"
+  },
+  {
+   "id": "extend",
+   "name_fa": "ادامه",
+   "when_fa": "روزها و هفته‌های بعد",
+   "visitor_question_fa": "آیا این رابطه ادامه دارد؟"
+  }
+ ],
+ "levels": {
+  "base": {
+   "name_fa": "پایه",
+   "rule_fa": "هر غرفه لازم دارد؛ با پرسش ۱ و ۴ وارد می‌شود و ظاهرش از Visual System برند می‌آید"
+  },
+  "conditional": {
+   "name_fa": "شرطی",
+   "rule_fa": "فقط وقتی شرط نوشته‌شده برقرار است"
+  },
+  "brand": {
+   "name_fa": "برندی",
+   "rule_fa": "فقط با پاسخ مستند به پرسش ۲ و ۳ از دانش همان برند"
+  }
+ },
+ "families": [
+  {
+   "n": 1,
+   "id": "invitation",
+   "title_fa": "دعوت و پیش‌نمایشگاه",
+   "default_stage": "entice"
+  },
+  {
+   "n": 2,
+   "id": "signage",
+   "title_fa": "نشانه و گرافیک محیطی",
+   "default_stage": "enter"
+  },
+  {
+   "n": 3,
+   "id": "digital",
+   "title_fa": "استند و نمایش دیجیتال",
+   "default_stage": "engage"
+  },
+  {
+   "n": 4,
+   "id": "product",
+   "title_fa": "محصول و دمو",
+   "default_stage": "engage"
+  },
+  {
+   "n": 5,
+   "id": "print",
+   "title_fa": "چاپی و پوستر",
+   "default_stage": "engage"
+  },
+  {
+   "n": 6,
+   "id": "gift",
+   "title_fa": "هدیه و اقلام تبلیغاتی",
+   "default_stage": "exit"
+  },
+  {
+   "n": 7,
+   "id": "fashion",
+   "title_fa": "فشن و حضور انسانی",
+   "default_stage": "enter"
+  },
+  {
+   "n": 8,
+   "id": "hospitality",
+   "title_fa": "پذیرایی و حس‌ها",
+   "default_stage": "engage"
+  },
+  {
+   "n": 9,
+   "id": "operations",
+   "title_fa": "عملیات، خروج و پس از نمایشگاه",
+   "default_stage": "extend"
+  }
+ ],
+ "items": [
+  {
+   "id": "TP-01-01",
+   "family": "invitation",
+   "item": "invite_list",
+   "name_fa": "فهرست دعوت لایه‌بندی‌شده (مشتری فعلی، مشتری هدف، رسانه، شریک، VIP)",
+   "function_fa": "تعیین اینکه چه کسی چه دعوتی بگیرد",
+   "stage": "entice",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "lobby"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-01-02",
+   "family": "invitation",
+   "item": "printed_invitation",
+   "name_fa": "کارت دعوت چاپی",
+   "function_fa": "دعوت شخصی لایهٔ VIP و شرکا؛ شمارهٔ غرفه، سالن، ساعت",
+   "stage": "entice",
+   "level": "conditional",
+   "condition_fa": "لایهٔ VIP وجود دارد",
+   "owner": [
+    "publication"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-01-03",
+   "family": "invitation",
+   "item": "digital_invitation",
+   "name_fa": "دعوت‌نامهٔ دیجیتال با RSVP و رزرو جلسه",
+   "function_fa": "دعوت انبوه و پرکردن تقویم جلسه‌های غرفه",
+   "stage": "entice",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "social",
+    "lobby"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-01-04",
+   "family": "invitation",
+   "item": "landing_page",
+   "name_fa": "صفحهٔ فرود نمایشگاه",
+   "function_fa": "یک نشانی برای برنامه، نقشه، رزرو و دانلود",
+   "stage": "entice",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "campaign"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-01-05",
+   "family": "invitation",
+   "item": "organiser_listing",
+   "name_fa": "پروفایل و درج در کاتالوگ و اپ برگزارکننده",
+   "function_fa": "پیدا شدن در جست‌وجوی بازدیدکننده",
+   "stage": "entice",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "news"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-01-06",
+   "family": "invitation",
+   "item": "guest_ticket",
+   "name_fa": "بلیت یا کد ورود رایگان برای مهمان",
+   "function_fa": "حذف مانع ورود مهمان دعوتی",
+   "stage": "entice",
+   "level": "conditional",
+   "condition_fa": "برگزارکننده می‌دهد",
+   "owner": [
+    "lobby"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-01-07",
+   "family": "invitation",
+   "item": "social_teaser_kit",
+   "name_fa": "بستهٔ پیش‌نمایش سوشال (تیزر، شمارش معکوس، نقشهٔ رسیدن)",
+   "function_fa": "ساخت انتظار و نشان دادن جای غرفه",
+   "stage": "entice",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "social"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-01-08",
+   "family": "invitation",
+   "item": "press_kit_release",
+   "name_fa": "خبر و بستهٔ مطبوعاتی",
+   "function_fa": "پوشش رسانه‌ای و دعوت خبرنگار",
+   "stage": "entice",
+   "level": "conditional",
+   "condition_fa": "خبر واقعی وجود دارد",
+   "owner": [
+    "news"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-01-09",
+   "family": "invitation",
+   "item": "email_signature_banner",
+   "name_fa": "امضای ایمیل و بنر وب با شمارهٔ غرفه",
+   "function_fa": "یادآوری در مکاتبات روزمره",
+   "stage": "entice",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "publication"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-01-10",
+   "family": "invitation",
+   "item": "teaser_object",
+   "name_fa": "شیء تیزر ارسالی",
+   "function_fa": "دعوتی که لمس می‌شود و نیمهٔ دومش در غرفه است",
+   "stage": "entice",
+   "level": "brand",
+   "condition_fa": null,
+   "owner": [
+    "identity"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-02-01",
+   "family": "signage",
+   "item": "high_level_sign",
+   "name_fa": "نشان ارتفاع بالا: لوگو روی پیشانی یا سازهٔ آویز",
+   "function_fa": "خوانش دور از مسیر اصلی رسیدن",
+   "stage": "enter",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "spatial-designer",
+    "identity"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": true,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-02-02",
+   "family": "signage",
+   "item": "zone_headings",
+   "name_fa": "سرتیترهای موضوعی هر زون",
+   "function_fa": "خوانش نزدیک؛ بازدیدکننده بدون کمک راه را پیدا کند",
+   "stage": "enter",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "wayfinding-designer"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": true,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-02-03",
+   "family": "signage",
+   "item": "product_captions",
+   "name_fa": "کپشن محصول و مشخصات کوتاه",
+   "function_fa": "خوانش جزئیات",
+   "stage": "enter",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "publication"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": true,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-02-04",
+   "family": "signage",
+   "item": "key_visual_wall",
+   "name_fa": "دیوار تصویر کلیدی",
+   "function_fa": "یک پیام، یک تصویر، از دید اول",
+   "stage": "enter",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "identity"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": true,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-02-05",
+   "family": "signage",
+   "item": "floor_threshold_graphics",
+   "name_fa": "گرافیک کف و آستانهٔ ورود",
+   "function_fa": "دعوت به داخل و جهت‌دهی",
+   "stage": "enter",
+   "level": "conditional",
+   "condition_fa": "قواعد سالن اجازه دهد",
+   "owner": [
+    "wayfinding-designer"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": true,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-02-06",
+   "family": "signage",
+   "item": "daily_programme_board",
+   "name_fa": "تابلوی برنامهٔ روز (دمو، گفت‌وگو، ساعت‌ها)",
+   "function_fa": "دلیل برای برگشتن",
+   "stage": "enter",
+   "level": "conditional",
+   "condition_fa": "برنامهٔ زمان‌دار هست",
+   "owner": [
+    "publication"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": true,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-02-07",
+   "family": "signage",
+   "item": "mandatory_signs",
+   "name_fa": "نشانه‌های الزامی: شمارهٔ غرفه، ایمنی، دسترس‌پذیری، بیانیه‌های اجباری برند",
+   "function_fa": "تطابق با سالن و K1.8",
+   "stage": "enter",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "technical-architect"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": true,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-02-08",
+   "family": "signage",
+   "item": "venue_advertising",
+   "name_fa": "تبلیغ در محیط سالن (بنر، کف راهرو، بند کارت)",
+   "function_fa": "هدایت از ورودی سالن تا غرفه",
+   "stage": "enter",
+   "level": "conditional",
+   "condition_fa": "بودجه و عرضهٔ برگزارکننده",
+   "owner": [
+    "campaign"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-03-01",
+   "family": "digital",
+   "item": "self_serve_kiosk",
+   "name_fa": "استند دیجیتال یا کیوسک خودراهبر",
+   "function_fa": "مرور محصول برای کسی که نمی‌خواهد با کسی حرف بزند",
+   "stage": "engage",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "interaction-designer",
+    "publication"
+   ],
+   "space_need": {
+    "floor": true,
+    "surface": false,
+    "storage": false,
+    "power": true,
+    "data": true,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-03-02",
+   "family": "digital",
+   "item": "led_wall_loop",
+   "name_fa": "حلقهٔ محتوای LED wall",
+   "function_fa": "جذب از دور؛ بدون صدا قابل فهم",
+   "stage": "engage",
+   "level": "conditional",
+   "condition_fa": "LED در طرح هست",
+   "owner": [
+    "brand-video-director"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": true,
+    "storage": false,
+    "power": true,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-03-03",
+   "family": "digital",
+   "item": "staff_tablet",
+   "name_fa": "تبلت نیروی غرفه",
+   "function_fa": "ابزار گفت‌وگو: کاتالوگ، پیکربندی، قیمت",
+   "stage": "engage",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "publication"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": true,
+    "power": true,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-03-04",
+   "family": "digital",
+   "item": "lead_capture",
+   "name_fa": "ثبت تماس: اسکن نشان یا فرم دیجیتال با رضایت",
+   "function_fa": "تبدیل گفت‌وگو به سرنخ قابل پیگیری",
+   "stage": "engage",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "service-ux-designer"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": false,
+    "power": false,
+    "data": true,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-03-05",
+   "family": "digital",
+   "item": "qr_hub",
+   "name_fa": "QR به کاتالوگ و مطالب دیجیتال",
+   "function_fa": "جایگزین بخشی از چاپی",
+   "stage": "engage",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "publication"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": true,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-03-06",
+   "family": "digital",
+   "item": "brand_interaction",
+   "name_fa": "تجربهٔ تعاملی (از بانک الگوهای استودیو)",
+   "function_fa": "لحظهٔ اصلی تجربهٔ برند",
+   "stage": "engage",
+   "level": "brand",
+   "condition_fa": null,
+   "owner": [
+    "experience-director",
+    "interaction-designer"
+   ],
+   "space_need": {
+    "floor": true,
+    "surface": false,
+    "storage": false,
+    "power": true,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-03-07",
+   "family": "digital",
+   "item": "social_wall_photo_point",
+   "name_fa": "دیوار اجتماعی یا نقطهٔ عکس",
+   "function_fa": "محتوای ساخت بازدیدکننده",
+   "stage": "engage",
+   "level": "brand",
+   "condition_fa": null,
+   "owner": [
+    "social"
+   ],
+   "space_need": {
+    "floor": true,
+    "surface": false,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-03-08",
+   "family": "digital",
+   "item": "queue_meeting_display",
+   "name_fa": "نمایشگر نوبت و رزرو جلسه",
+   "function_fa": "مدیریت صف دمو و اتاق جلسه",
+   "stage": "engage",
+   "level": "conditional",
+   "condition_fa": "جلسهٔ رزروی هست",
+   "owner": [
+    "service-ux-designer"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": true,
+    "storage": false,
+    "power": true,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-03-09",
+   "family": "digital",
+   "item": "connectivity_power",
+   "name_fa": "اینترنت، شارژ، برق پشتیبان",
+   "function_fa": "زیرساخت همهٔ اقلام دیجیتال",
+   "stage": "engage",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "production-planner"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": false,
+    "power": true,
+    "data": true,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-04-01",
+   "family": "product",
+   "item": "product_display",
+   "name_fa": "محصول واقعی یا نمونه روی پایه یا ویترین",
+   "function_fa": "هستهٔ دلیل حضور",
+   "stage": "engage",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "brand",
+    "spatial-designer"
+   ],
+   "space_need": {
+    "floor": true,
+    "surface": false,
+    "storage": true,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-04-02",
+   "family": "product",
+   "item": "demo_station",
+   "name_fa": "ایستگاه دمو یا امتحان با مربی",
+   "function_fa": "تعامل دستی با محصول",
+   "stage": "engage",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "interaction-designer"
+   ],
+   "space_need": {
+    "floor": true,
+    "surface": false,
+    "storage": true,
+    "power": true,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-04-03",
+   "family": "product",
+   "item": "cutaway_model",
+   "name_fa": "مدل برش‌خورده، ماکت یا نمونهٔ ماده",
+   "function_fa": "نشان دادن آنچه دیده نمی‌شود",
+   "stage": "engage",
+   "level": "conditional",
+   "condition_fa": "محصول پیچیده یا بزرگ",
+   "owner": [
+    "technical-architect"
+   ],
+   "space_need": {
+    "floor": true,
+    "surface": false,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-04-04",
+   "family": "product",
+   "item": "consumable_sample",
+   "name_fa": "نمونهٔ مصرفی یا چشیدنی",
+   "function_fa": "تجربهٔ مستقیم",
+   "stage": "engage",
+   "level": "conditional",
+   "condition_fa": "مجوز سالن و بهداشت",
+   "owner": [
+    "production-planner"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": true,
+    "power": false,
+    "data": false,
+    "water": true
+   }
+  },
+  {
+   "id": "TP-04-05",
+   "family": "product",
+   "item": "price_order_forms",
+   "name_fa": "فهرست قیمت، فرم سفارش، شرایط فروش",
+   "function_fa": "بستن معامله در غرفه",
+   "stage": "engage",
+   "level": "conditional",
+   "condition_fa": "رویداد سفارش‌محور",
+   "owner": [
+    "lobby"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": true,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-04-06",
+   "family": "product",
+   "item": "secure_vitrine",
+   "name_fa": "ویترین قفل‌دار و حفاظت",
+   "function_fa": "محصول کوچک یا گران",
+   "stage": "engage",
+   "level": "conditional",
+   "condition_fa": "محصول کوچک یا گران‌قیمت",
+   "owner": [
+    "technical-architect"
+   ],
+   "space_need": {
+    "floor": true,
+    "surface": false,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-05-01",
+   "family": "print",
+   "item": "poster_series",
+   "name_fa": "پوستر یا سری پوستر تصویر کلیدی",
+   "function_fa": "پیام نمایشگاه روی دیوار و در شهر",
+   "stage": "engage",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "publication"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": true,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-05-02",
+   "family": "print",
+   "item": "catalogue_brochure",
+   "name_fa": "کاتالوگ یا بروشور",
+   "function_fa": "مطلب بردنی برای مطالعهٔ بعد",
+   "stage": "engage",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "publication"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": true,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-05-03",
+   "family": "print",
+   "item": "product_sheet",
+   "name_fa": "برگهٔ محصول",
+   "function_fa": "پاسخ کوتاه به یک نیاز مشخص",
+   "stage": "engage",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "publication"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": true,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-05-04",
+   "family": "print",
+   "item": "business_card_qr",
+   "name_fa": "کارت ویزیت با QR",
+   "function_fa": "تماس شخصی",
+   "stage": "engage",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "identity"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-05-05",
+   "family": "print",
+   "item": "press_folder",
+   "name_fa": "پوشهٔ مطبوعاتی",
+   "function_fa": "بستهٔ خبرنگار",
+   "stage": "engage",
+   "level": "conditional",
+   "condition_fa": "رسانه دعوت شده",
+   "owner": [
+    "news"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": true,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-05-06",
+   "family": "print",
+   "item": "small_cultural_print",
+   "name_fa": "کارت پستال، استیکر، نشریهٔ کوچک برند",
+   "function_fa": "بردنی ارزان با بار فرهنگی",
+   "stage": "engage",
+   "level": "brand",
+   "condition_fa": null,
+   "owner": [
+    "identity"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": true,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-05-07",
+   "family": "print",
+   "item": "brand_book_lookbook",
+   "name_fa": "کتابچهٔ برند یا lookbook",
+   "function_fa": "روایت برند برای مهمان ویژه",
+   "stage": "engage",
+   "level": "brand",
+   "condition_fa": null,
+   "owner": [
+    "publication"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": true,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-06-01",
+   "family": "gift",
+   "item": "general_giveaway",
+   "name_fa": "هدیهٔ عمومی",
+   "function_fa": "جذب ترافیک و یادآوری",
+   "stage": "exit",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "identity"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": true,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-06-02",
+   "family": "gift",
+   "item": "qualified_lead_gift",
+   "name_fa": "هدیهٔ سرنخ واجد شرایط",
+   "function_fa": "پاداش گفت‌وگوی واقعی",
+   "stage": "exit",
+   "level": "conditional",
+   "condition_fa": "غربال سرنخ تعریف شده",
+   "owner": [
+    "identity",
+    "lobby"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": true,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-06-03",
+   "family": "gift",
+   "item": "vip_gift",
+   "name_fa": "هدیهٔ VIP",
+   "function_fa": "قدردانی شخصی",
+   "stage": "exit",
+   "level": "conditional",
+   "condition_fa": "لایهٔ VIP وجود دارد",
+   "owner": [
+    "identity"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": true,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-06-04",
+   "family": "gift",
+   "item": "carry_bag_packaging",
+   "name_fa": "کیف یا بسته‌بندی حمل",
+   "function_fa": "حمل مطالب و تبلیغ متحرک در سالن",
+   "stage": "exit",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "identity"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": true,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-06-05",
+   "family": "gift",
+   "item": "made_in_booth_keepsake",
+   "name_fa": "یادگاری ساخته‌شده در غرفه",
+   "function_fa": "خاطرهٔ کنش انجام‌شده",
+   "stage": "exit",
+   "level": "brand",
+   "condition_fa": null,
+   "owner": [
+    "experience-director"
+   ],
+   "space_need": {
+    "floor": true,
+    "surface": false,
+    "storage": true,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-06-06",
+   "family": "gift",
+   "item": "fair_edition_product",
+   "name_fa": "محصول نسخهٔ نمایشگاه",
+   "function_fa": "کمیابی و دلیل آمدن",
+   "stage": "exit",
+   "level": "brand",
+   "condition_fa": null,
+   "owner": [
+    "brand"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": true,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-07-01",
+   "family": "fashion",
+   "item": "staff_dress_code_uniform",
+   "name_fa": "کد پوشش یا یونیفرم نیروی غرفه",
+   "function_fa": "تشخیص فوری نیرو؛ برند روی بدن",
+   "stage": "enter",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "identity"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": true,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-07-02",
+   "family": "fashion",
+   "item": "name_badge",
+   "name_fa": "کارت نام با نقش و زبان",
+   "function_fa": "دانستن اینکه از چه کسی چه بپرسم",
+   "stage": "enter",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "identity"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-07-03",
+   "family": "fashion",
+   "item": "lanyard_pin",
+   "name_fa": "بند کارت و نشان",
+   "function_fa": "هم‌خانوادگی تیم",
+   "stage": "enter",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "identity"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-07-04",
+   "family": "fashion",
+   "item": "role_marker",
+   "name_fa": "نشانهٔ نقش (میزبان، کارشناس، مدیر)",
+   "function_fa": "هدایت بازدیدکننده به آدم درست",
+   "stage": "enter",
+   "level": "conditional",
+   "condition_fa": "بیش از دو نقش در غرفه",
+   "owner": [
+    "service-ux-designer"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-07-05",
+   "family": "fashion",
+   "item": "mascot_costume",
+   "name_fa": "لباس ماسکوت یا شخصیت برند",
+   "function_fa": "حضور زندهٔ شخصیت",
+   "stage": "enter",
+   "level": "brand",
+   "condition_fa": "ماسکوت ثبت‌شده در K5",
+   "owner": [
+    "identity"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": true,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-07-06",
+   "family": "fashion",
+   "item": "wearable_capsule",
+   "name_fa": "کپسول پوشیدنی برند (تی‌شرت، کلاه، شال، کفش، اکسسوری)",
+   "function_fa": "فرهنگ برند به‌صورت پوشیدنی؛ هدیه یا فروش",
+   "stage": "exit",
+   "level": "brand",
+   "condition_fa": null,
+   "owner": [
+    "identity"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": true,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-07-07",
+   "family": "fashion",
+   "item": "conduct_grooming_guide",
+   "name_fa": "راهنمای آراستگی و رفتار",
+   "function_fa": "یک‌دستی رفتار با K4.9",
+   "stage": "enter",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "stand-manager"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-08-01",
+   "family": "hospitality",
+   "item": "hospitality_menu",
+   "name_fa": "منوی پذیرایی",
+   "function_fa": "نگه‌داشتن مهمان برای گفت‌وگو",
+   "stage": "engage",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "production-planner"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": true,
+    "power": true,
+    "data": false,
+    "water": true
+   }
+  },
+  {
+   "id": "TP-08-02",
+   "family": "hospitality",
+   "item": "branded_tableware",
+   "name_fa": "ظرف، لیوان، دستمال با هویت برند",
+   "function_fa": "جزئیات لمسی",
+   "stage": "engage",
+   "level": "conditional",
+   "condition_fa": "پذیرایی نشسته",
+   "owner": [
+    "identity"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": true,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-08-03",
+   "family": "hospitality",
+   "item": "brand_hosting_ritual",
+   "name_fa": "آیین پذیرایی برند",
+   "function_fa": "رفتاری که فقط این برند دارد",
+   "stage": "engage",
+   "level": "brand",
+   "condition_fa": null,
+   "owner": [
+    "experience-director"
+   ],
+   "space_need": {
+    "floor": true,
+    "surface": false,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-08-04",
+   "family": "hospitality",
+   "item": "sound_music",
+   "name_fa": "صدا و موسیقی",
+   "function_fa": "حال‌وهوا در سقف مجاز صدای سالن",
+   "stage": "engage",
+   "level": "brand",
+   "condition_fa": null,
+   "owner": [
+    "mep-lighting"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": false,
+    "power": true,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-08-05",
+   "family": "hospitality",
+   "item": "scent",
+   "name_fa": "رایحه",
+   "function_fa": "امضای بویایی",
+   "stage": "engage",
+   "level": "brand",
+   "condition_fa": "قواعد سالن و حساسیت",
+   "owner": [
+    "experience-director"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-08-06",
+   "family": "hospitality",
+   "item": "light_scenes",
+   "name_fa": "صحنه‌های نور",
+   "function_fa": "جداکردن نمایش از گفت‌وگو",
+   "stage": "engage",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "mep-lighting"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": false,
+    "power": true,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-09-01",
+   "family": "operations",
+   "item": "staff_handbook",
+   "name_fa": "کتابچهٔ نیرو: نقش‌ها، شیفت، متن گفت‌وگو، قواعد غرفه",
+   "function_fa": "آمادگی تیم",
+   "stage": "engage",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "stand-manager"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-09-02",
+   "family": "operations",
+   "item": "briefing_training",
+   "name_fa": "جلسهٔ توجیهی و آموزش",
+   "function_fa": "کیفیت گفت‌وگو",
+   "stage": "entice",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "stand-manager"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-09-03",
+   "family": "operations",
+   "item": "storage",
+   "name_fa": "انبار: مطالب، هدیه، وسایل شخصی، نظافت",
+   "function_fa": "پشتیبانی نادیدنی (تابع پرسش‌های انبار 0.26.0)",
+   "stage": "engage",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "spatial-designer"
+   ],
+   "space_need": {
+    "floor": true,
+    "surface": false,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-09-04",
+   "family": "operations",
+   "item": "conversation_report_lead_grade",
+   "name_fa": "فرم گزارش گفت‌وگو و درجه‌بندی سرنخ",
+   "function_fa": "اولویت پیگیری",
+   "stage": "exit",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "lobby"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-09-05",
+   "family": "operations",
+   "item": "follow_up_pack",
+   "name_fa": "بستهٔ پیگیری از پیش آماده",
+   "function_fa": "پیگیری سریع پس از نمایشگاه",
+   "stage": "extend",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "lobby",
+    "publication"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-09-06",
+   "family": "operations",
+   "item": "thank_you_promised_material",
+   "name_fa": "پیام تشکر و ارسال مطالب وعده‌داده‌شده",
+   "function_fa": "بستن وعدهٔ غرفه",
+   "stage": "extend",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "lobby"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-09-07",
+   "family": "operations",
+   "item": "recap_content",
+   "name_fa": "خلاصهٔ تصویری و ویدیویی نمایشگاه",
+   "function_fa": "ادامهٔ روایت در کانال‌ها",
+   "stage": "extend",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "social"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-09-08",
+   "family": "operations",
+   "item": "visitor_team_survey",
+   "name_fa": "نظرسنجی بازدیدکننده و تیم",
+   "function_fa": "یادگیری",
+   "stage": "extend",
+   "level": "conditional",
+   "condition_fa": "هدف یادگیری تعریف شده",
+   "owner": [
+    "stand-manager"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  },
+  {
+   "id": "TP-09-09",
+   "family": "operations",
+   "item": "measurement_report",
+   "name_fa": "گزارش سنجش در برابر هدف",
+   "function_fa": "تصمیم دربارهٔ نمایشگاه بعد",
+   "stage": "extend",
+   "level": "base",
+   "condition_fa": null,
+   "owner": [
+    "experience-director",
+    "stand-manager"
+   ],
+   "space_need": {
+    "floor": false,
+    "surface": false,
+    "storage": false,
+    "power": false,
+    "data": false,
+    "water": false
+   }
+  }
+ ],
+ "item_count": 68,
+ "four_tests": [
+  {
+   "id": "journey",
+   "name_fa": "سفر",
+   "question_fa": "این قلم به کدام مرحله از پنج مرحله و کدام پرسش بازدیدکننده جواب می‌دهد؟"
+  },
+  {
+   "id": "capability",
+   "name_fa": "قابلیت",
+   "question_fa": "کدام C یا I از Touchpoint System برند را اجرا می‌کند؟"
+  },
+  {
+   "id": "culture",
+   "name_fa": "فرهنگ",
+   "question_fa": "کدام شاهد در DP50، DP54، DP55 یا DP67 می‌گوید این قلم مال این برند است؟"
+  },
+  {
+   "id": "capacity",
+   "name_fa": "توان",
+   "question_fa": "آیا برند می‌تواند آن را واقعاً تأمین، اداره و در پایان روز بازنشانی کند؟"
+  }
+ ],
+ "level_rule": {
+  "base": [
+   "journey",
+   "capacity"
+  ],
+  "conditional": [
+   "journey",
+   "capacity",
+   "stated condition true"
+  ],
+  "brand": [
+   "journey",
+   "capability",
+   "culture",
+   "capacity"
+  ]
+ }
+}

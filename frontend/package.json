@@ -1,0 +1,12 @@
+{
+  "name": "bextudio-studio-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "start": "node server.ts",
+    "start:prod": "NODE_ENV=production node server.ts",
+    "test": "node --test test/*.test.ts"
+  }
+}

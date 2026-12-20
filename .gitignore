@@ -1,0 +1,25 @@
+# Local configuration and data
+backend/.env
+backend/production.env
+frontend/.env
+frontend/.env.production
+backend/data/
+node_modules/
+*.log
+*.zip
+*.bak
+*.backup
+*.old
+*.orig
+*.swp
+*~
+backup/
+backups/
+**/backup/
+**/backups/
+**/*-backup*/
+**/*-preupdate*/
+*.tar
+*.tar.gz
+*.tgz
+!**/sample.env

@@ -1,0 +1,11 @@
+{
+  "name": "bextudio-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "start": "node start.mjs",
+    "test": "cd backend && node --test test/*.test.ts && cd ../frontend && node --test test/*.test.ts"
+  }
+}

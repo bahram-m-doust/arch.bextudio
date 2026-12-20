@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import type { AddressInfo } from 'node:net';
+import { test } from 'node:test';
+// @ts-ignore plain JavaScript module shared with the browser
+import { buildListQuery, decodeJwt, isJwtExpired, matchRoute, safeRedirectPath } from '../public/js/helpers.js';
+import { createFrontend, loadPublicConfig, parseEnvFile } from '../server.ts';
+
+const jwt = (payload: object): string => `${Buffer.from('{"alg":"HS256"}').toString('base64url')}.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.sig`;
+
+test('buildListQuery produces the syntax the API parses', () => {
+  const query = buildListQuery({ page: 2, limit: 20, sort: [{ field: 'updatedAt', direction: 'desc' }, { field: 'name', direction: 'asc' }], search: '  booth ',
+    filters: [{ field: 'status', value: 'active' }, { field: 'brandId', operator: 'in', value: ['a', 'b'] }, { field: 'kind', value: '' }] });
+  assert.deepEqual([...new URLSearchParams(query).entries()], [['page', '2'], ['limit', '20'], ['sort', '-updatedAt,name'], ['search', 'booth'], ['filter[status][eq]', 'active'], ['filter[brandId][in]', 'a,b']]);
+  assert.equal(buildListQuery({}), '');
+});
+
+test('safeRedirectPath keeps only paths inside the app', () => {
+  assert.equal(safeRedirectPath('/projects/1?x=1', '/home'), '/projects/1?x=1');
+  for (const bad of [null, '', 'https://evil.example', '//evil.example', '/\\evil', 'projects', '/a\nb']) assert.equal(safeRedirectPath(bad, '/home'), '/home');
+});
+
+test('jwt helpers read the expiry and treat garbage as expired', () => {
+  const now = 1_800_000_000_000;
+  assert.equal(decodeJwt(jwt({ sub: 'u', name: 'نام' })).name, 'نام');
+  assert.equal(decodeJwt('abc'), null);
+  assert.equal(isJwtExpired(jwt({ exp: now / 1000 + 60 }), 15, now), false);
+  assert.equal(isJwtExpired(jwt({ exp: now / 1000 + 10 }), 15, now), true);
+  assert.equal(isJwtExpired('garbage', 15, now), true);
+});
+
+test('matchRoute extracts parameters', () => {
+  assert.deepEqual(matchRoute('/b/:slug/login', '/b/my-brand/login'), { slug: 'my-brand' });
+  assert.deepEqual(matchRoute('/projects', '/projects/'), {});
+  assert.equal(matchRoute('/projects/:id', '/projects'), null);
+});
+
+test('public config is validated', () => {
+  assert.deepEqual(parseEnvFile('# x\nA=1\nB="q"\n'), { A: '1', B: 'q' });
+  const ok = loadPublicConfig({ NODE_ENV: 'test', PUBLIC_API_BASE_URL: 'http://localhost:4000/api/v1/', PORT: '3999' });
+  assert.equal(ok.config.apiBaseUrl, 'http://localhost:4000/api/v1');
+  assert.equal(ok.port, 3999);
+  assert.throws(() => loadPublicConfig({ NODE_ENV: 'production', PUBLIC_API_BASE_URL: 'https://api.CHANGE_ME.example/api/v1' }), /CHANGE_ME/);
+  assert.throws(() => loadPublicConfig({ NODE_ENV: 'test', PUBLIC_API_BASE_URL: 'http://x', PUBLIC_API_TIMEOUT_MS: '5' }), /PUBLIC_API_TIMEOUT_MS/);
+});
+
+test('the static server serves the app, the config and nothing outside public/', async () => {
+  const server = createFrontend({ apiBaseUrl: 'http://localhost:4000/api/v1', appName: 'T</script>', apiTimeoutMs: 30000 });
+  await new Promise<void>((ok) => server.listen(0, ok));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  try {
+    const index = await fetch(`${base}/`);
+    assert.match(await index.text(), /<div id="app">/);
+    assert.match(index.headers.get('content-security-policy') ?? '', /script-src 'self'/);
+    assert.match(index.headers.get('content-security-policy') ?? '', /connect-src 'self' http:\/\/localhost:4000/);
+    assert.match(await (await fetch(`${base}/b/some-brand/login`)).text(), /<div id="app">/); // app route -> shell
+    const config = await (await fetch(`${base}/config.js`)).text();
+    assert.ok(config.includes('"apiBaseUrl":"http://localhost:4000/api/v1"'));
+    assert.ok(!config.includes('</script>'));
+    assert.equal((await fetch(`${base}/js/app.js`)).headers.get('content-type'), 'text/javascript; charset=utf-8');
+    assert.equal((await fetch(`${base}/missing.js`)).status, 404);
+    assert.equal((await fetch(`${base}/..%2Fserver.ts`)).status, 404);
+    assert.equal((await fetch(`${base}/%2e%2e/.env`)).status, 200); // falls back to the app shell, never the file
+    assert.match(await (await fetch(`${base}/%2e%2e/.env`)).text(), /<div id="app">/);
+    assert.equal((await fetch(`${base}/`, { method: 'POST' })).status, 405);
+  } finally {
+    server.close();
+  }
+});
