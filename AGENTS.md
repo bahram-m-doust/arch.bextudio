@@ -60,6 +60,7 @@ docs/ux/                     مشخصات محصول
   architecture-studio-prototype.html   نمونهٔ قابل کلیک
   engine.md                  مشخصات موتور
   brand-import.md            مشخصات ورود پلاگین برند
+  spaces.md                  مشخصات نوع فضا، شهر برند و برآورد سه‌بعدی
   delivery.md                ترتیب PRها و معیار پذیرش هر کدام
 ```
 
