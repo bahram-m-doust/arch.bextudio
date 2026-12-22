@@ -1,3 +1,5 @@
+import { blockersOf, openCount } from './blockers.ts';
+import type { BlockerView } from './blockers.ts';
 import { buildModel } from './model3d.ts';
 import type { PricingService } from './pricing.ts';
 import { finishProgramme } from './touchpoints.ts';
@@ -8,7 +10,7 @@ import type { Scene, SceneGeometry } from './scene.ts';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import type { Brand, Db, KnowledgeDoc, PhaseOutput, Project } from '../common/db.ts';
+import type { Blocker, Brand, Db, KnowledgeDoc, PhaseOutput, Project } from '../common/db.ts';
 import { conflict, HttpError, notFound } from '../common/errors.ts';
 import type { AuthUser } from '../common/roles.ts';
 import type { ImageClient, LlmClient } from './llm.ts';
@@ -252,14 +254,13 @@ export class Engine {
     } else if (phase.key === 'build') {
       const result = this.spaceTakeoff(project);
       const experience = this.output(project.id, 'experience')?.data as Record<string, unknown> | undefined;
-      const review = (this.output(project.id, 'docs')?.data as { review?: { blockers?: unknown[] } } | undefined)?.review;
       const touchpoints = (Array.isArray(experience?.journey) ? experience.journey : []).flatMap((step) => {
         const s = step as { touchpoints?: Array<{ name?: string; layer?: string; fallback?: string }> };
         return (s.touchpoints ?? []).map((tp) => ({ name: tp.name ?? '', layer: tp.layer ?? '', fallback: tp.fallback ?? '' }));
       });
       data = {
+        // Blockers and conditions are added when the project is read (withLiveBlockers), so the list never shows a closed one.
         checklist: [
-          ...(review?.blockers ?? []).map((b) => ({ group: 'رفع مانع‌های بازبینی', item: String(b) })),
           ...[...new Set((result?.rows ?? []).filter((r) => r.id.startsWith('C')).map((r) => r.name.split(' · ')[0] ?? r.name))].map((name) => ({ group: 'ساخت', item: `ساخت و کنترل ابعاد: ${name}` })),
           ...(result?.rows ?? []).filter((r) => /^(EQ|NM|S)/.test(r.id)).map((r) => ({ group: 'تجهیزات', item: `تحویل و آزمون: ${r.name}` })),
           { group: 'نصب', item: 'نصب در محل، برق و نور، تحویل به برگزارکننده' },
@@ -484,6 +485,22 @@ export class Engine {
     if (changed) this.db.save();
   }
 
+  /** Blockers of the current review, with what was done about each. */
+  blockers(project: Project): BlockerView[] {
+    return blockersOf(this.output(project.id, 'docs'), this.db.data.blockers);
+  }
+
+  /** Closes a blocker, or turns it into a condition its owner settles before the build. Changes no output and no hash. */
+  resolveBlocker(project: Project, blockerId: string, change: Pick<Blocker, 'status' | 'owner' | 'note'>, user: AuthUser): void {
+    const output = this.output(project.id, 'docs');
+    const blocker = this.blockers(project).find((b) => b.id === blockerId);
+    if (!output || !blocker) throw notFound('Blocker');
+    if (this.states(project).find((s) => s.key === 'docs')?.status === 'stale') throw conflict('OUTPUT_STALE', 'Something this review depends on has changed. Run the phase again before resolving its blockers.');
+    const record: Blocker = { id: blocker.id, projectId: project.id, outputId: output.id, text: blocker.text, ...change, closedBy: user.id, closedAt: new Date().toISOString() };
+    this.db.data.blockers = [...this.db.data.blockers.filter((b) => b.id !== blocker.id), record];
+    this.db.save();
+  }
+
   /** A gate decision is bound to the exact output it was made on: a stale output cannot be approved. */
   decide(project: Project, phaseKey: string, approve: boolean, note: string, user: AuthUser): PhaseOutput {
     const phase = PHASE_BY_KEY[phaseKey];
@@ -492,6 +509,8 @@ export class Engine {
     const state = this.states(project).find((s) => s.key === phaseKey);
     if (!state?.output || state.status === 'locked' || state.status === 'ready') throw conflict('NOTHING_TO_DECIDE', 'Run the phase first');
     if (state.status === 'stale') throw conflict('OUTPUT_STALE', 'Something this output depends on has changed. Run the phase again before deciding.');
+    const open = approve && phase.key === 'docs' ? openCount(this.blockers(project)) : 0;
+    if (open) throw conflict('OPEN_BLOCKERS', `${open} blockers are still open. Close each one or make it a condition before the build.`);
     state.output.status = approve ? 'approved' : 'rejected';
     state.output.decidedBy = user.id;
     state.output.decidedAt = new Date().toISOString();

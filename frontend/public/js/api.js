@@ -36,6 +36,7 @@ const MESSAGES = {
   NETWORK_ERROR: 'ارتباط با سرور برقرار نشد.', TIMEOUT: 'سرور دیر پاسخ داد.', INVALID_CREDENTIALS: 'ایمیل یا رمز عبور درست نیست.',
   TOO_MANY_REQUESTS: 'تعداد درخواست‌ها زیاد است؛ کمی بعد دوباره تلاش کنید.', VALIDATION_ERROR: 'ورودی‌ها را بررسی کنید.', FORBIDDEN_ROLE: 'نقش شما اجازهٔ این کار را ندارد.',
   PHASE_LOCKED: 'مرحله‌های قبلی هنوز کامل نشده‌اند.', OUTPUT_STALE: 'ورودی این خروجی عوض شده است؛ مرحله را دوباره اجرا کنید.', BRAND_KNOWLEDGE_EMPTY: 'دانش این برند خالی است؛ اول دانش برند را وارد کنید.',
+  OPEN_BLOCKERS: 'هنوز مانع باز هست؛ اول هر مانع را ببندید یا شرط پیش از ساخت کنید.', REASON_REQUIRED: 'دلیل را بنویسید.',
   BRIEF_EMPTY: 'اول بریف پروژه را بنویسید.', CONTEXT_TOO_LARGE: 'دانش برند از سقف متن مدل بزرگ‌تر است؛ چیزی ارسال نشد.', SKILL_DISABLED: 'Skill این مرحله غیرفعال است.',
   LLM_AUTH: 'OpenRouter کلید API را نپذیرفت؛ OPENROUTER_API_KEY را بررسی کنید.', LLM_CREDIT: 'اعتبار حساب OpenRouter تمام شده است.', LLM_MODEL: 'OpenRouter این مدل را نمی‌شناسد؛ OPENROUTER_MODEL را بررسی کنید.',
   LLM_RATE_LIMIT: 'OpenRouter درخواست‌ها را محدود کرده است؛ کمی بعد تلاش کنید.', LLM_TIMEOUT: 'مدل دیر پاسخ داد.', LLM_UNREACHABLE: 'سرور به OpenRouter دسترسی ندارد.',

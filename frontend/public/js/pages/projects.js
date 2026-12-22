@@ -1,7 +1,7 @@
 import { api, ApiError, errorText } from '../api.js';
 import { alertBox, badge, field, h, mount, nextId, openDialog } from '../dom.js';
 import { renderPhase } from './views.js';
-import { formatDate, formatNumber, STATUS_LABELS, STATUS_TONE } from '../helpers.js';
+import { formatDate, formatNumber, openBlockersText, phaseStatusOf } from '../helpers.js';
 import { listView } from './list.js';
 
 const RUN_ROLES = ['admin', 'brand_admin', 'designer'];
@@ -28,7 +28,8 @@ export async function projectsPage({ state, navigate }) {
         const bar = h('span', {});
         bar.style.width = `${Math.round((r.progress.finished / r.progress.total) * 100)}%`;
         return h('div', { class: 'stack-sm' }, h('div', { class: 'progress', role: 'img', 'aria-label': `${r.progress.finished} از ${r.progress.total} مرحله` }, bar),
-          h('span', { class: 'ds-caption' }, `${formatNumber(r.progress.finished)} از ${formatNumber(r.progress.total)}${r.progress.stale ? ` · ${formatNumber(r.progress.stale)} کهنه` : ''}`));
+          h('span', { class: 'ds-caption' }, `${formatNumber(r.progress.finished)} از ${formatNumber(r.progress.total)}${r.progress.stale ? ` · ${formatNumber(r.progress.stale)} کهنه` : ''}`),
+          r.progress.openBlockers ? h('div', {}, badge(openBlockersText(r.progress.openBlockers), 'warn')) : null);
       } },
       { key: 'status', label: 'وضعیت', render: (r) => badge(r.status === 'active' ? 'فعال' : 'بایگانی', r.status === 'active' ? 'ok' : '') },
       { key: 'updatedAt', label: 'آخرین تغییر', sortable: true, render: (r) => formatDate(r.updatedAt) },
@@ -154,6 +155,9 @@ export async function projectPage({ params, state, link }) {
   }
 
   function phasePanel(phase) {
+    const openBlockers = project.progress.openBlockers;
+    const gateBlocked = phase.key === 'docs' && openBlockers > 0;
+    const label = phaseStatusOf(phase, openBlockers);
     const out = phase.output;
     const actions = [];
     if (canRun && phase.status !== 'locked') {
@@ -168,18 +172,20 @@ export async function projectPage({ params, state, link }) {
         const next = project.phases[phase.index + 1];
         if (approve && canRun && next && next.status === 'ready') selected = next.key;
       });
-      gate = h('div', { class: `tile ${phase.status === 'approved' ? 'good' : 'attention'}` },
-        h('div', { class: 'row' }, h('strong', { class: 'grow' }, `گیت ${formatNumber(phase.gate)}: ${phase.status === 'approved' ? 'تأیید شده' : phase.status === 'rejected' ? 'رد شده' : 'منتظر تأیید انسان'}`), out.decidedAt ? h('span', { class: 'ds-caption' }, formatDate(out.decidedAt)) : null),
+      gate = h('div', { class: `tile ${phase.status === 'approved' && !gateBlocked ? 'good' : 'attention'}` },
+        h('div', { class: 'row' }, h('strong', { class: 'grow' }, `گیت ${formatNumber(phase.gate)}: ${phase.status === 'approved' ? 'تأیید شده' : phase.status === 'rejected' ? 'رد شده' : 'منتظر تأیید انسان'}${gateBlocked ? `، با ${openBlockersText(openBlockers)}` : ''}`), out.decidedAt ? h('span', { class: 'ds-caption' }, formatDate(out.decidedAt)) : null),
         canDecide ? h('div', { class: 'row' }, note,
-          h('button', { class: 'btn', type: 'button', disabled: busy || phase.status === 'approved', onclick: () => decide(true) }, 'تأیید'),
+          h('button', { class: 'btn', type: 'button', disabled: busy || phase.status === 'approved' || gateBlocked, onclick: () => decide(true) }, 'تأیید'),
           h('button', { class: 'btn outline', type: 'button', disabled: busy || phase.status === 'rejected', onclick: () => decide(false) }, 'رد'))
-          : h('p', { class: 'ds-caption' }, 'تأیید این گیت با کارفرما یا ادمین برند است.'));
+          : h('p', { class: 'ds-caption' }, 'تأیید این گیت با کارفرما یا ادمین برند است.'),
+        gateBlocked ? h('p', { class: 'ds-caption' }, 'تا مانع باز هست این گیت تأیید نمی‌شود. طراح یا ادمین برند هر مانع را می‌بندد یا آن را شرط پیش از ساخت می‌کند.') : null);
     }
-    const ctx = { projectId: project.id, canRun, imageModel: system.llm.imageModel, etudes: (project.phases.find((p) => p.key === 'identity')?.output?.data?.etudes ?? []).map((e) => String(e.title ?? '')), onProject: (next) => { project = next; draw(); } };
+    const resolveBlocker = (id, change) => act(() => api.patch(`/projects/${project.id}/blockers/${id}`, change));
+    const ctx = { projectId: project.id, canRun, blockers: project.blockers, canResolve: canRun && !busy && phase.status !== 'stale', resolveBlocker, imageModel: system.llm.imageModel, etudes: (project.phases.find((p) => p.key === 'identity')?.output?.data?.etudes ?? []).map((e) => String(e.title ?? '')), onProject: (next) => { project = next; draw(); } };
     return h('div', { class: 'card' },
       h('div', { class: 'card-header' },
         h('div', { class: 'stack-sm' }, h('div', { class: 'ds-eyebrow' }, `فاز ${formatNumber(phase.index)} · ${phase.kind === 'ai' ? 'مدل، با کنترل کد' : 'محاسبه با کد'}`), h('h2', { class: 'ds-h2' }, phase.title), h('p', { class: 'muted' }, phase.summary)),
-        h('div', { class: 'row' }, badge(STATUS_LABELS[phase.status], STATUS_TONE[phase.status]), actions)),
+        h('div', { class: 'row' }, badge(label.text, label.tone), actions)),
       h('div', { class: 'card-body' },
         notice ? alertBox(notice.text, notice.tone) : null,
         busy ? h('p', { class: 'muted', role: 'status' }, phase.kind === 'ai' ? 'مدل در حال کار است؛ ممکن است تا چند دقیقه طول بکشد.' : 'در حال محاسبه…') : null,
@@ -192,7 +198,7 @@ export async function projectPage({ params, state, link }) {
   }
 
   function draw() {
-    const done = project.phases.filter((p) => p.status === 'approved' || (p.gate === null && p.status === 'done')).length;
+    const { finished: done, openBlockers } = project.progress;
     const progress = h('span', {});
     progress.style.width = `${Math.round((done / project.phases.length) * 100)}%`;
     const step = (key, index, title, caption, tone) => h('button', { type: 'button', 'aria-current': key === selected ? 'true' : null, onclick: () => { selected = key; notice = null; draw(); } },
@@ -200,11 +206,11 @@ export async function projectPage({ params, state, link }) {
     mount(container,
       h('div', { class: 'page-header' },
         h('div', { class: 'stack-sm grow' }, h('div', { class: 'ds-eyebrow' }, project.brand?.name ?? ''), h('h1', { class: 'ds-h1' }, project.name),
-          h('div', { class: 'row' }, h('div', { class: 'bar grow' }, progress), h('span', { class: 'ds-caption' }, `${formatNumber(done)} از ${formatNumber(project.phases.length)} مرحله`))),
+          h('div', { class: 'row' }, h('div', { class: 'bar grow' }, progress), h('span', { class: 'ds-caption' }, `${formatNumber(done)} از ${formatNumber(project.phases.length)} مرحله`), openBlockers ? badge(openBlockersText(openBlockers), 'warn') : null)),
         link('/projects', { class: 'btn outline' }, 'همهٔ پروژه‌ها')),
       h('nav', { class: 'stepper', 'aria-label': 'مراحل پروژه' },
         step('form', '✎', 'بریف', briefIncomplete() ? 'ناقص' : 'کامل', briefIncomplete() ? 'stale' : 'done'),
-        project.phases.map((p) => step(p.key, formatNumber(p.index), p.title, `${STATUS_LABELS[p.status]}${p.gate !== null ? ` · گیت ${formatNumber(p.gate)}` : ''}`, p.status))),
+        project.phases.map((p) => { const { text, step: tone } = phaseStatusOf(p, openBlockers); return step(p.key, formatNumber(p.index), p.title, `${text}${p.gate !== null ? ` · گیت ${formatNumber(p.gate)}` : ''}`, tone); })),
       selected === 'form' ? briefForm() : phasePanel(project.phases.find((p) => p.key === selected)));
   }
 

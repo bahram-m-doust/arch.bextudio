@@ -45,15 +45,23 @@ export interface PhaseOutput {
   model: string; createdAt: string; createdBy: string;
   decidedBy: string | null; decidedAt: string | null; decisionNote: string;
 }
+export type BlockerOwner = 'manager' | 'designer' | 'brand_admin' | 'venue';
+/** What was done about one blocker of a review output. A blocker without a record is open. */
+export interface Blocker {
+  id: string; projectId: string; outputId: string; text: string;
+  /** `condition`: accepted as something its owner settles before the build. */
+  status: 'closed' | 'condition';
+  owner: BlockerOwner | null; note: string; closedBy: string; closedAt: string;
+}
 export interface RefreshSession { id: string; userId: string; expiresAt: number }
 
 export interface Data {
   users: User[]; brands: Brand[]; knowledge: KnowledgeDoc[]; skills: Skill[];
-  projects: Project[]; outputs: PhaseOutput[]; sessions: RefreshSession[];
+  projects: Project[]; outputs: PhaseOutput[]; blockers: Blocker[]; sessions: RefreshSession[];
   pricing: { usd: { toman: number; source: string; at: string; mode: 'manual' | 'auto' } | null; rates: Record<string, { rate: number; source: string; checkedAt: string }> };
 }
 
-const EMPTY: Data = { users: [], brands: [], knowledge: [], skills: [], projects: [], outputs: [], sessions: [], pricing: { usd: null, rates: {} } };
+const EMPTY: Data = { users: [], brands: [], knowledge: [], skills: [], projects: [], outputs: [], blockers: [], sessions: [], pricing: { usd: null, rates: {} } };
 
 export class Db {
   data: Data;

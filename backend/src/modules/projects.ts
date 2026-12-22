@@ -2,7 +2,7 @@ import { zipStore } from '../helpers/zip.ts';
 import { toMtlFile, toObjFile } from '../studio/scene.ts';
 import { randomUUID } from 'node:crypto';
 import { currentUser, findBrand } from '../common/access.ts';
-import type { Db, Project } from '../common/db.ts';
+import type { BlockerOwner, Db, Project } from '../common/db.ts';
 import { badRequest, notFound } from '../common/errors.ts';
 import type { AuthUser } from '../common/roles.ts';
 import { existsSync, readFileSync } from 'node:fs';
@@ -13,6 +13,7 @@ import type { AppConfig } from '../config/env.ts';
 import { applyListQuery, type ListQueryOptions } from '../helpers/list-query.ts';
 import { Paginated } from '../helpers/response.ts';
 import { DECIDE_ROLES, RUN_ROLES } from '../studio/phases.ts';
+import { BLOCKER_OWNERS, openCount, withLiveBlockers } from '../studio/blockers.ts';
 import { briefCompleteness, normalizeBriefForm } from '../studio/brief-form.ts';
 import type { Engine } from '../studio/engine.ts';
 
@@ -55,12 +56,21 @@ export function registerProjects(router: Router, db: Db, config: AppConfig, engi
   };
   const progress = (project: Project) => {
     const states = engine.states(project);
-    return { finished: states.filter((s) => s.status === 'approved' || (s.gate === null && s.status === 'done')).length, total: states.length, stale: states.filter((s) => s.status === 'stale').length };
+    const openBlockers = openCount(engine.blockers(project));
+    // A review with open blockers is not finished, even when its gate was approved before this rule existed.
+    const finished = states.filter((s) => (s.status === 'approved' && !(s.key === 'docs' && openBlockers)) || (s.gate === null && s.status === 'done')).length;
+    return { finished, total: states.length, stale: states.filter((s) => s.status === 'stale').length, openBlockers };
   };
   const detail = (project: Project) => {
     const brand = db.data.brands.find((b) => b.id === project.brandId);
     const briefForm = normalizeBriefForm(project.briefForm);
-    return { ...project, briefForm, briefCompleteness: briefCompleteness(briefForm), brand: brand ? { id: brand.id, name: brand.name, slug: brand.slug } : null, phases: engine.states(project) };
+    const blockers = engine.blockers(project);
+    const phases = engine.states(project).map((state) => {
+      const data = state.output?.data as { checklist?: unknown } | undefined;
+      if (state.key !== 'build' || !state.output || !Array.isArray(data?.checklist)) return state;
+      return { ...state, output: { ...state.output, data: { ...data, checklist: withLiveBlockers(data.checklist, blockers) } } };
+    });
+    return { ...project, briefForm, briefCompleteness: briefCompleteness(briefForm), brand: brand ? { id: brand.id, name: brand.name, slug: brand.slug } : null, progress: progress(project), blockers, phases };
   };
 
   router.get(`${P}/projects`, { auth: 'user' }, (ctx) => {
@@ -115,6 +125,7 @@ export function registerProjects(router: Router, db: Db, config: AppConfig, engi
   router.delete(`${P}/projects/:id`, { auth: ['admin', 'brand_admin'] }, (ctx) => {
     const project = find(ctx.params.id ?? '', currentUser(ctx));
     db.data.outputs = db.data.outputs.filter((o) => o.projectId !== project.id);
+    db.data.blockers = db.data.blockers.filter((b) => b.projectId !== project.id);
     db.data.projects = db.data.projects.filter((p) => p.id !== project.id);
     db.save();
     return null;
@@ -191,6 +202,23 @@ export function registerProjects(router: Router, db: Db, config: AppConfig, engi
   });
 
   router.get(`${P}/projects/:id/model.mtl`, { auth: 'user' }, (ctx) => new Raw(Buffer.from(toMtlFile(engine.sceneGeometry(find(ctx.params.id ?? '', currentUser(ctx)))), 'utf8'), 'text/plain; charset=utf-8'));
+
+  router.patch(`${P}/projects/:id/blockers/:blockerId`, { auth: RUN_ROLES }, (ctx) => {
+    const user = currentUser(ctx);
+    const project = find(ctx.params.id ?? '', user);
+    const body = validate<{ status: 'closed' | 'condition'; owner?: BlockerOwner; note?: string }>(ctx.body, {
+      status: { type: 'string', required: true, enum: ['closed', 'condition'] },
+      owner: { type: 'string', enum: Object.keys(BLOCKER_OWNERS) },
+      note: { type: 'string', max: 2000 },
+    });
+    if (body.status === 'closed' && !body.note) throw badRequest('Say how the blocker was resolved', [{ field: 'note', message: 'Required' }], 'REASON_REQUIRED');
+    if (body.status === 'closed' && body.owner) throw badRequest('Only a condition has an owner', [{ field: 'owner', message: 'Only for a condition' }]);
+    if (body.status === 'condition' && !body.owner) throw badRequest('Choose who settles this condition', [{ field: 'owner', message: 'Required' }]);
+    engine.resolveBlocker(project, ctx.params.blockerId ?? '', { status: body.status, owner: body.owner ?? null, note: body.note ?? '' }, user);
+    project.updatedAt = new Date().toISOString();
+    db.save();
+    return detail(project);
+  });
 
   router.post(`${P}/projects/:id/phases/:phase/decision`, { auth: DECIDE_ROLES }, (ctx) => {
     const user = currentUser(ctx);

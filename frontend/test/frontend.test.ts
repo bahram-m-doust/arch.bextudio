@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
 // @ts-ignore plain JavaScript module shared with the browser
-import { buildListQuery, decodeJwt, isJwtExpired, laborNoteOf, matchRoute, safeRedirectPath, torobSearchUrl } from '../public/js/helpers.js';
+import { BLOCKER_OWNERS, buildListQuery, decodeJwt, isJwtExpired, laborNoteOf, matchRoute, phaseStatusOf, safeRedirectPath, torobSearchUrl } from '../public/js/helpers.js';
 import { createFrontend, loadPublicConfig, parseEnvFile } from '../server.ts';
+import { BLOCKER_OWNERS as API_BLOCKER_OWNERS } from '../../backend/src/studio/blockers.ts';
 import { RATE_CATALOG } from '../../backend/src/studio/takeoff.ts';
 
 const jwt = (payload: object): string => `${Buffer.from('{"alg":"HS256"}').toString('base64url')}.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.sig`;
@@ -19,6 +20,15 @@ test('the labour note is shown only for an estimate without labour', () => {
   assert.equal(laborNoteOf({ total: 1, labor: [], laborNote: 'یادداشت' }), 'یادداشت');
   assert.equal(laborNoteOf({ total: 1, rows: [{ id: 'L01' }] }), '', 'an earlier estimate includes labour');
   assert.equal(laborNoteOf(undefined), '');
+});
+
+test('a review with open blockers never reads as approved', () => {
+  assert.deepEqual(phaseStatusOf({ key: 'docs', status: 'approved' }, 8), { text: '۸ مانع باز', tone: 'warn', step: 'stale' });
+  assert.equal(phaseStatusOf({ key: 'docs', status: 'done' }, 1).text, '۱ مانع باز');
+  assert.equal(phaseStatusOf({ key: 'docs', status: 'approved' }, 0).text, 'تأییدشده');
+  assert.equal(phaseStatusOf({ key: 'docs', status: 'stale' }, 8).text, 'نیاز به اجرای دوباره');
+  assert.equal(phaseStatusOf({ key: 'space', status: 'approved' }, 8).text, 'تأییدشده');
+  assert.deepEqual(BLOCKER_OWNERS, API_BLOCKER_OWNERS);
 });
 
 test('every equipment item, and nothing else, has a Torob search address', () => {
