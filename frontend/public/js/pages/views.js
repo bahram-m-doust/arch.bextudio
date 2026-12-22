@@ -1,6 +1,6 @@
 import { api, errorText, fetchObjectUrl } from '../api.js';
 import { alertBox, badge, h, mount, nextId, renderOutput, takeoffTable } from '../dom.js';
-import { BLOCKER_OWNERS, formatDate, formatNumber, laborNoteOf, VALUE_LABELS } from '../helpers.js';
+import { BLOCKER_OWNERS, formatDate, formatNumber, laborNoteOf, recommendedIdea, VALUE_LABELS } from '../helpers.js';
 import { modelSection } from './model3d.js';
 
 /**
@@ -63,12 +63,12 @@ function experience(data) {
 
 function ideas(data) {
   const critique = new Map((data.critique ?? []).map((c) => [String(c.idea).trim(), c]));
-  const recommended = String(data.recommended ?? '');
+  const recommended = recommendedIdea(data.ideas ?? [], data.recommended);
   return h('div', { class: 'stack' },
     section('پیشنهاد شورا', h('p', { class: 'lead' }, text(data.recommended))),
-    h('div', { class: 'cards-3' }, (data.ideas ?? []).map((idea) => {
+    h('div', { class: 'cards-3' }, (data.ideas ?? []).map((idea, index) => {
       const c = critique.get(String(idea.title).trim()) ?? [...critique.values()].find((x) => String(x.idea).includes(String(idea.title)) || String(idea.title).includes(String(x.idea)));
-      const chosen = recommended.includes(String(idea.title).split('؛')[0].trim());
+      const chosen = index === recommended;
       return h('div', { class: `panel ${chosen ? 'chosen' : ''}` },
         h('div', { class: 'panel-head' }, h('div', { class: 'stack-sm' }, h('strong', { class: 'ds-h3' }, text(idea.title)), chosen ? badge('پیشنهاد شورا', 'info') : null), c?.score !== undefined ? h('span', { class: 'score', title: 'امتیاز از ۱۰' }, formatNumber(Number(c.score))) : null),
         h('div', { class: 'panel-body' }, mini('مفهوم', idea.concept), mini('تجربه', idea.experience), mini('ریسک‌ها', idea.risks), c ? mini('قوت', c.strengths) : null, c ? mini('ضعف', c.weaknesses) : null, refs(idea.brand_refs)));

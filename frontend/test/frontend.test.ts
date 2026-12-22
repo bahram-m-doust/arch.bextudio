@@ -104,3 +104,24 @@ test('the static server serves the app, the config and nothing outside public/',
     server.close();
   }
 });
+
+// @ts-ignore plain JavaScript module shared with the browser
+import { recommendedIdea } from '../public/js/helpers.js';
+
+test('at most one idea is marked as the council\'s recommendation, and none when the text is unclear', () => {
+  const ideas = [{ title: 'مسیر' }, { title: 'میدان' }, { title: 'کارگاه؛ یادگیری با دست' }];
+  const pick = (text: unknown, list = ideas) => recommendedIdea(list, text);
+  assert.equal(pick('از میان مسیر، میدان و کارگاه، ترکیبی از هر سه پیشنهاد می‌شود.'), -1, 'all three are named');
+  assert.equal(pick('مسیر و میدان هر دو مناسب‌اند.'), -1);
+  assert.equal(pick('مسیر ضعیف‌تر از میدان است.'), -1, 'opening with a name is not enough');
+  assert.equal(pick('مسیر: بالاترین امتیاز؛ از میدان و کارگاه کم‌ریسک‌تر است.'), 0);
+  assert.equal(pick('«میدان» — پرانرژی‌تر از مسیر'), 1);
+  assert.equal(pick('پیشنهاد ما کارگاه است.'), 2);
+  assert.equal(pick('میدان'), 1);
+  assert.equal(pick('مسیرهای حرکت باید باز بماند.'), -1, 'part of another word');
+  for (const empty of ['', null, undefined, 'هیچ‌کدام']) assert.equal(pick(empty), -1);
+  assert.equal(pick('مسیر سبز بهترین است.', [{ title: 'مسیر' }, { title: 'مسیر سبز' }]), 1, 'a name inside a longer name');
+  assert.equal(pick('مسیر: خوب', [{ title: 'مسیر' }, { title: 'مسیر' }]), -1, 'two ideas with one name');
+  assert.equal(pick('طرح (الف) بهتر است', [{ title: 'طرح (الف)' }, { title: 'طرح (ب)' }]), 0);
+  assert.equal(pick('پیشنهاد', [{}, { title: '' }] as never), -1);
+});
