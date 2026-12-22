@@ -62,6 +62,7 @@ docs/ux/                     مشخصات محصول
   brand-import.md            مشخصات ورود پلاگین برند
   spaces.md                  مشخصات نوع فضا، شهر برند و برآورد سه‌بعدی
   delivery.md                ترتیب PRها و معیار پذیرش هر کدام
+experiments/brand-city/      آزمون شهر برند با Blender؛ بخشی از برنامه و `npm test` نیست
 ```
 
 ## قواعد

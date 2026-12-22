@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "seed": 20251,
+  "brand": {
+    "name": "نظری",
+    "world_ref": "شهر نظری؛ هدف شهر: خبرگی در خلق لذت",
+    "colors": ["#542E91", "#EA0D7E", "#FBAD18", "#33B2C1"],
+    "pattern": { "asset": "assets/pattern-tile.png", "repeat_m": 4.8 },
+    "marks": []
+  },
+  "district": {
+    "name": "محلهٔ طعم",
+    "world_ref": "هر محله به نام یک حس؛ این محله: طعم",
+    "size_m": [150, 150]
+  },
+  "landmark": {
+    "name": "میز کشف",
+    "world_ref": "discovery-table",
+    "kind": "discovery_table"
+  },
+  "light": { "time_of_day": "afternoon" },
+  "cameras": {
+    "top": { "location": [16.0, -150.0, 150.0], "target": [0.0, -14.0, 0.0], "lens_mm": 27.0 },
+    "eye": { "location": [-17.5, -17.5, 1.8], "target": [0.0, 0.0, 3.6], "lens_mm": 22.0 },
+    "landmark": { "location": [7.6, -17.2, 1.9], "target": [-1.2, -1.5, 2.7], "lens_mm": 21.0 }
+  }
+}
