@@ -196,8 +196,11 @@ test('the whole process: 11 phases, 7 gates, every skill reads all brand knowled
 
   const project = (await call('GET', `/projects/${projectId}`, { token: clientA })).body.data;
   const space = project.phases[5].output.data;
-  assert.equal(space.takeoff.total, 1105820818); // code computed it, and it matches the reference scenario
-  assert.equal(space.takeoff.rows.length, 32);
+  // Code computed it, and it matches the reference scenario. It was 1105820818 with 32 rows while fabrication and
+  // installation were priced: 218200000 of labour and the 7% reserve on it (15274000) are no longer in the total.
+  assert.equal(space.takeoff.total, 872346818);
+  assert.equal(space.takeoff.rows.length, 30);
+  assert.deepEqual(project.phases[8].output.data.schedule, { fabricationPersonDays: 39, installPersonDays: 20, transportTrips: 4, extraHosts: 0 });
   assert.deepEqual(project.phases[2].output.data.coverage.missing, []);
   assert.ok(project.phases[9].output.data.checklist.length > 5);
 });

@@ -216,3 +216,29 @@ test('the model downloads as one archive and is never cached', async () => {
   const image = (await phase('items')).output.data.programme.find((i: any) => i.image);
   assert.equal((await call('GET', `/projects/${projectId}/images/${image.image.file}`, token)).headers.get('cache-control'), 'private, max-age=3600');
 });
+
+test('an estimate made before labour was separated keeps its numbers, its status and its schedule', async () => {
+  const stored = app.db.data.outputs.find((o) => o.projectId === projectId && o.phase === 'space')!;
+  const { labor, laborNote, ...rest } = (stored.data as any).takeoff;
+  assert.ok(labor.length === 2 && laborNote);
+  // The shape the previous version stored: labour is a set of priced rows and there is no `labor`.
+  const old = { ...rest, total: rest.total + 218_200_000, rows: [...rest.rows,
+    { id: 'L01', key: 'fabrication', name: 'پردازش و مونتاژ', group: 'اجرا و لجستیک', unit: 'نفرروز', net: 39, qty: 39, rate: 3_800_000, amount: 148_200_000 },
+    { id: 'L02', key: 'install', name: 'اجرای محل', group: 'اجرا و لجستیک', unit: 'نفرروز', net: 20, qty: 20, rate: 3_500_000, amount: 70_000_000 },
+    { id: 'L05', key: 'hostExtra', name: 'میزبان اضافه', group: 'اجرا و لجستیک', unit: 'نفر', net: 2, qty: 2, rate: 7_500_000, amount: 15_000_000 }] };
+  (stored.data as any).takeoff = structuredClone(old);
+
+  const read = await phase('space');
+  assert.equal(read.status, 'approved', 'it is not marked stale');
+  assert.deepEqual(read.output.data.takeoff, old, 'nothing is recalculated or added on read, the note included');
+
+  await call('POST', `/projects/${projectId}/phases/identity/decision`, token, { approve: true });
+  for (const key of ['detail', 'docs']) {
+    assert.equal((await call('POST', `/projects/${projectId}/phases/${key}/run`, token)).status, 200, key);
+    await call('POST', `/projects/${projectId}/phases/${key}/decision`, token, { approve: true });
+  }
+  const docs = (await phase('docs')).output.data;
+  assert.deepEqual([docs.schedule.fabricationPersonDays, docs.schedule.installPersonDays, docs.schedule.extraHosts], [39, 20, 2]);
+  assert.deepEqual(docs.takeoff, old);
+  assert.equal((await phase('space')).status, 'approved');
+});

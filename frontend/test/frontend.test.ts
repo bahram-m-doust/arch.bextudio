@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
 // @ts-ignore plain JavaScript module shared with the browser
-import { buildListQuery, decodeJwt, isJwtExpired, matchRoute, safeRedirectPath } from '../public/js/helpers.js';
+import { buildListQuery, decodeJwt, isJwtExpired, laborNoteOf, matchRoute, safeRedirectPath, torobSearchUrl } from '../public/js/helpers.js';
 import { createFrontend, loadPublicConfig, parseEnvFile } from '../server.ts';
+import { RATE_CATALOG } from '../../backend/src/studio/takeoff.ts';
 
 const jwt = (payload: object): string => `${Buffer.from('{"alg":"HS256"}').toString('base64url')}.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.sig`;
 
@@ -12,6 +13,24 @@ test('buildListQuery produces the syntax the API parses', () => {
     filters: [{ field: 'status', value: 'active' }, { field: 'brandId', operator: 'in', value: ['a', 'b'] }, { field: 'kind', value: '' }] });
   assert.deepEqual([...new URLSearchParams(query).entries()], [['page', '2'], ['limit', '20'], ['sort', '-updatedAt,name'], ['search', 'booth'], ['filter[status][eq]', 'active'], ['filter[brandId][in]', 'a,b']]);
   assert.equal(buildListQuery({}), '');
+});
+
+test('the labour note is shown only for an estimate without labour', () => {
+  assert.equal(laborNoteOf({ total: 1, labor: [], laborNote: 'یادداشت' }), 'یادداشت');
+  assert.equal(laborNoteOf({ total: 1, rows: [{ id: 'L01' }] }), '', 'an earlier estimate includes labour');
+  assert.equal(laborNoteOf(undefined), '');
+});
+
+test('every equipment item, and nothing else, has a Torob search address', () => {
+  const equipment = RATE_CATALOG.filter((r) => r.unit === 'واحد');
+  assert.equal(equipment.length, 14);
+  for (const { key } of equipment) {
+    const url = new URL(torobSearchUrl(key));
+    assert.equal(url.origin + url.pathname, 'https://torob.com/search/', key);
+    assert.ok(url.searchParams.get('query'), key);
+  }
+  for (const { key } of RATE_CATALOG.filter((r) => r.unit !== 'واحد')) assert.equal(torobSearchUrl(key), null, key);
+  assert.equal(torobSearchUrl('constructor'), null);
 });
 
 test('safeRedirectPath keeps only paths inside the app', () => {

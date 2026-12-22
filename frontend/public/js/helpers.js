@@ -59,6 +59,21 @@ export function formatDate(value, fallback = '—') {
   return Number.isNaN(date.getTime()) ? fallback : new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
+/** The note beside an amount. Empty for an estimate made before labour was separated: its amount includes labour. */
+export const laborNoteOf = (takeoff) => (Array.isArray(takeoff?.labor) ? takeoff.laborNote ?? '' : '');
+
+/**
+ * What to search for, per equipment item: a word shops use, not our own label.
+ * Only equipment has an entry, so only equipment gets a link.
+ */
+const TOROB_QUERIES = {
+  tv: 'تلویزیون', tablet: 'تبلت', sound: 'اسپیکر', fridge: 'یخچال ویترینی', seating: 'میز و صندلی', counter: 'استند محصول',
+  avatar: 'نمایشگر تبلیغاتی ایستاده', holo: 'هولوگرام سه بعدی', interactive: 'نمایشگر لمسی', wall: 'ویدیو وال', projection: 'ویدئو پروژکتور',
+  ar: 'عینک واقعیت افزوده', kinetic: 'سازه متحرک نمایشگاهی', transparent: 'نمایشگر شفاف',
+};
+/** Address of a Torob search page for the admin to open. The app itself never requests it. */
+export const torobSearchUrl = (key) => (Object.hasOwn(TOROB_QUERIES, key) ? `https://torob.com/search/?query=${encodeURIComponent(TOROB_QUERIES[key])}` : null);
+
 export const ROLE_LABELS = { admin: 'ادمین پلتفرم', brand_admin: 'ادمین برند', designer: 'طراح', client: 'کارفرما' };
 export const STATUS_LABELS = { locked: 'قفل', ready: 'آمادهٔ اجرا', stale: 'نیاز به اجرای دوباره', done: 'انجام‌شده', approved: 'تأییدشده', rejected: 'ردشده' };
 export const STATUS_TONE = { locked: '', ready: 'info', stale: 'warn', done: 'info', approved: 'ok', rejected: 'bad' };
@@ -72,7 +87,7 @@ export const KEY_LABELS = {
   etudes: 'اتودها', mood: 'حال‌وهوا', materials: 'متریال', colors: 'رنگ', lighting: 'نور', image_prompt: 'پرامپت تصویر', rules_checked: 'قواعد هویت', rule: 'قاعده', status: 'وضعیت', note: 'یادداشت',
   content: 'محتوا', touchpoint: 'نقطهٔ تماس', copy: 'متن', host_scenario: 'سناریوی میزبان', moment: 'لحظه', action: 'کار', line: 'گفته', equipment_notes: 'یادداشت تجهیزات',
   review: 'بازبینی', rubric: 'معیارها', criterion: 'معیار', finding: 'یافته', blockers: 'مانع‌ها', verdict: 'نتیجه', schedule: 'برنامهٔ ساخت', fabricationPersonDays: 'نفرروز ساخت',
-  installPersonDays: 'نفرروز نصب', transportTrips: 'سرویس حمل', checklist: 'چک‌لیست', group: 'گروه', item: 'مورد', learnings: 'آموخته‌ها', insight: 'آموخته', evidence: 'شاهد',
+  installPersonDays: 'نفرروز نصب', transportTrips: 'سرویس حمل', extraHosts: 'میزبان اضافه (نفر)', laborNote: 'یادداشت دستمزد', checklist: 'چک‌لیست', group: 'گروه', item: 'مورد', learnings: 'آموخته‌ها', insight: 'آموخته', evidence: 'شاهد',
   proposed_brand_row: 'ردیف پیشنهادی دانش برند', brand: 'برند', documents: 'سندها', ref: 'شناسه', kind: 'نوع', chars: 'نویسه', totalChars: 'جمع نویسه‌ها', contextLimit: 'سقف متن', briefChars: 'طول بریف',
   width: 'عرض (متر)', depth: 'عمق (متر)', height: 'ارتفاع (متر)', objective: 'هدف', facades: 'ضلع باز', scenario: 'سناریوی پیشخوان', roof: 'سردر', wall: 'دیوار محصول',
   sampling: 'پذیرایی', registration: 'ثبت‌نام', vip_count: 'اتاق جلسه', taste_stations: 'ایستگاه تجربه', extra_hosts: 'میزبان اضافه', kit_cost: 'هزینهٔ بسته', waste_pct: 'درصد پرت', reserve_pct: 'درصد ذخیره',

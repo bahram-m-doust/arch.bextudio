@@ -1,4 +1,4 @@
-import { KEY_LABELS, VALUE_LABELS, formatNumber } from './helpers.js';
+import { KEY_LABELS, VALUE_LABELS, formatNumber, laborNoteOf } from './helpers.js';
 
 /**
  * Tiny DOM builder. Text always goes in as a text node, never as HTML, so
@@ -86,8 +86,10 @@ export function renderOutput(data, skip = []) {
 
 export function takeoffTable(takeoff) {
   const money = (n) => formatNumber(Math.round(n));
+  const note = laborNoteOf(takeoff);
   return h('div', { class: 'stack-sm' },
     h('div', { class: 'row' }, h('strong', { class: 'ds-h3' }, `جمع برآورد: ${money(takeoff.total)} تومان`), badge('محاسبه با کد', 'info')),
+    note ? h('p', { class: 'ds-caption' }, note) : null,
     h('p', { class: 'ds-caption' }, 'نرخ‌ها نمونه‌اند و قیمت بازار نیستند.'),
     h('div', { class: 'table-wrap' }, h('table', {},
       h('thead', {}, h('tr', {}, ['کد', 'شرح', 'واحد', 'خالص', 'با پرت', 'نرخ', 'مبلغ'].map((t, i) => h('th', { class: i > 2 ? 'end' : '' }, t)))),

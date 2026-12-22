@@ -1,6 +1,6 @@
 import { api, errorText, fetchObjectUrl } from '../api.js';
 import { alertBox, badge, h, mount, renderOutput, takeoffTable } from '../dom.js';
-import { formatDate, formatNumber, VALUE_LABELS } from '../helpers.js';
+import { formatDate, formatNumber, laborNoteOf, VALUE_LABELS } from '../helpers.js';
 import { modelSection } from './model3d.js';
 
 /**
@@ -10,6 +10,7 @@ import { modelSection } from './model3d.js';
  */
 const text = (value) => (value === undefined || value === null || value === '' ? '—' : String(value));
 const para = (value) => h('p', { class: 'prose' }, text(value));
+const laborNote = (t) => { const note = laborNoteOf(t); return note ? h('div', { class: 'ds-caption' }, note) : null; };
 const mini = (label, value) => (value ? h('div', {}, h('div', { class: 'mini-label' }, label), h('p', {}, text(value))) : null);
 const refs = (list) => (Array.isArray(list) && list.length ? h('div', { class: 'chips', title: 'ارجاع به سندهای دانش برند' }, list.map((r) => h('span', { class: 'chip' }, r))) : null);
 const section = (title, ...children) => h('section', {}, h('div', { class: 'section-title' }, title), ...children);
@@ -134,7 +135,7 @@ function priceBasis(t) {
   return h('div', { class: 'stack-sm' },
     h('div', { class: 'tiles' },
       h('div', { class: `tile ${p.usd ? '' : 'attention'}` }, h('div', { class: 'mini-label' }, 'معادل دلاری'), h('div', { class: 'big num' }, p.totalUsd !== null ? `${formatNumber(p.totalUsd)} دلار` : 'محاسبه نشد'),
-        h('div', { class: 'ds-caption' }, p.usd ? `هر دلار ${formatNumber(p.usd.toman)} تومان · منبع: ${p.usd.source} · ${formatDate(p.usd.at)}` : 'نرخ دلار ثبت نشده است.')),
+        h('div', { class: 'ds-caption' }, p.usd ? `هر دلار ${formatNumber(p.usd.toman)} تومان · منبع: ${p.usd.source} · ${formatDate(p.usd.at)}` : 'نرخ دلار ثبت نشده است.'), p.totalUsd !== null ? laborNote(t) : null),
       h('div', { class: `tile ${p.sample.length ? 'attention' : 'good'}` }, h('div', { class: 'mini-label' }, 'پشتوانهٔ قیمت‌ها'), h('div', { class: 'big' }, `${formatNumber(p.verified.length)} نرخ بررسی‌شده، ${formatNumber(p.sample.length)} نرخ نمونه`), bar(share, share < 0.5 ? 'warn' : ''),
         h('div', { class: 'ds-caption' }, `${formatNumber(Math.round(share * 100))}٪ مبلغ برآورد روی نرخ بررسی‌شده است · قیمت‌گذاری در ${formatDate(p.pricedAt)}`))),
     p.sample.length ? h('p', { class: 'ds-caption' }, `نرخ نمونه یعنی از نسخهٔ نمایشی آمده و با بازار سنجیده نشده است: ${p.sample.map((s) => s.name).join('، ')}.`) : null,
@@ -152,15 +153,15 @@ function space(data, ctx) {
     h('div', { class: 'tiles' },
       h('div', { class: 'tile' }, h('div', { class: 'mini-label' }, 'ابعاد'), h('div', { class: 'big' }, `${formatNumber(p.width)} × ${formatNumber(p.depth)} متر`), h('div', { class: 'ds-caption' }, `ارتفاع ${formatNumber(p.height)} متر · ${POSITION[p.facades] ?? ''}`)),
       h('div', { class: 'tile' }, h('div', { class: 'mini-label' }, 'مساحت'), h('div', { class: 'big' }, `${formatNumber(Math.round(p.width * p.depth))} مترمربع`), h('div', { class: 'ds-caption' }, `هدف: ${VALUE_LABELS[p.objective] ?? ''}`)),
-      t ? h('div', { class: 'tile' }, h('div', { class: 'mini-label' }, 'برآورد اولیه'), h('div', { class: 'big' }, `${formatNumber(Math.round(t.total / 1e6))} میلیون تومان`), h('div', { class: 'ds-caption' }, t.pricing ? `${formatNumber(t.pricing.verified.length)} نرخ بررسی‌شده، ${formatNumber(t.pricing.sample.length)} نرخ نمونه` : 'با نرخ‌های نمونه، نه قیمت بازار')) : null),
+      t ? h('div', { class: 'tile' }, h('div', { class: 'mini-label' }, 'برآورد اولیه'), h('div', { class: 'big' }, `${formatNumber(Math.round(t.total / 1e6))} میلیون تومان`), h('div', { class: 'ds-caption' }, t.pricing ? `${formatNumber(t.pricing.verified.length)} نرخ بررسی‌شده، ${formatNumber(t.pricing.sample.length)} نرخ نمونه` : 'با نرخ‌های نمونه، نه قیمت بازار'), laborNote(t)) : null),
     data.fixedByBrief?.length ? h('p', { class: 'ds-caption' }, 'ابعاد، موقعیت و تجهیزات از فرم بریف آمده‌اند و مدل آن‌ها را تغییر نمی‌دهد.') : null,
     section('منطق چیدمان', h('p', { class: 'lead' }, text(data.rationale))),
     section('زون‌ها', h('div', { class: 'stack-sm' }, zones.map((z) => h('div', { class: 'touchpoint' }, h('div', { class: 'row' }, h('strong', { class: 'grow' }, text(z.name)), h('span', { class: 'num' }, `${formatNumber(Number(z.area_sqm))} مترمربع`)), bar(zoneTotal ? Number(z.area_sqm) / zoneTotal : 0), h('p', { class: 'ds-caption' }, text(z.purpose)))))),
     data.model ? section('مدل سه‌بعدی و پلان', modelSection(data, ctx)) : null,
     t ? section('متره و برآورد',
-      h('div', { class: 'total-box' }, h('span', {}, 'جمع برآورد'), h('span', { class: 'big num' }, `${formatNumber(t.total)} تومان`), h('span', { class: 'ds-caption' }, 'محاسبه با کد')),
+      h('div', { class: 'total-box' }, h('span', {}, 'جمع برآورد'), h('span', { class: 'big num' }, `${formatNumber(t.total)} تومان`), h('span', { class: 'ds-caption' }, 'محاسبه با کد'), laborNote(t)),
       priceBasis(t),
-      h('div', { class: 'tiles' }, groups.map(([name, amount]) => h('div', { class: 'tile' }, h('div', { class: 'mini-label' }, name), h('div', { class: 'num' }, `${formatNumber(amount)} تومان`), bar(t.total ? amount / t.total : 0)))),
+      h('div', { class: 'tiles' }, groups.map(([name, amount]) => h('div', { class: 'tile' }, h('div', { class: 'mini-label' }, name), h('div', { class: 'num' }, `${formatNumber(amount)} تومان`), laborNote(t), bar(t.total ? amount / t.total : 0)))),
       h('details', { class: 'fold' }, h('summary', {}, `جدول کامل متره (${formatNumber(t.rows.length)} ردیف)`), takeoffTable(t))) : null);
 }
 
@@ -208,7 +209,8 @@ function docs(data) {
     section('برنامهٔ ساخت (از متره)', h('div', { class: 'tiles' },
       h('div', { class: 'tile' }, h('div', { class: 'mini-label' }, 'ساخت'), h('div', { class: 'big' }, `${formatNumber(s.fabricationPersonDays)} نفرروز`)),
       h('div', { class: 'tile' }, h('div', { class: 'mini-label' }, 'نصب'), h('div', { class: 'big' }, `${formatNumber(s.installPersonDays)} نفرروز`)),
-      h('div', { class: 'tile' }, h('div', { class: 'mini-label' }, 'حمل'), h('div', { class: 'big' }, `${formatNumber(s.transportTrips)} سرویس`)))),
+      h('div', { class: 'tile' }, h('div', { class: 'mini-label' }, 'حمل'), h('div', { class: 'big' }, `${formatNumber(s.transportTrips)} سرویس`)),
+      s.extraHosts ? h('div', { class: 'tile' }, h('div', { class: 'mini-label' }, 'میزبان اضافه'), h('div', { class: 'big' }, `${formatNumber(s.extraHosts)} نفر`)) : null)),
     data.takeoff ? h('details', { class: 'fold' }, h('summary', {}, 'جدول متره و برآورد'), takeoffTable(data.takeoff)) : null);
 }
 
