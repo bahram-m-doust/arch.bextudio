@@ -14,6 +14,7 @@ import { applyListQuery, type ListQueryOptions } from '../helpers/list-query.ts'
 import { Paginated } from '../helpers/response.ts';
 import { DECIDE_ROLES, RUN_ROLES } from '../studio/phases.ts';
 import { BLOCKER_OWNERS, openCount, withLiveBlockers } from '../studio/blockers.ts';
+import { clientImpact, clientListItem, clientProject } from '../studio/client-view.ts';
 import { briefCompleteness, normalizeBriefForm } from '../studio/brief-form.ts';
 import type { Engine } from '../studio/engine.ts';
 
@@ -61,7 +62,8 @@ export function registerProjects(router: Router, db: Db, config: AppConfig, engi
     const finished = states.filter((s) => (s.status === 'approved' && !(s.key === 'docs' && openBlockers)) || (s.gate === null && s.status === 'done')).length;
     return { finished, total: states.length, stale: states.filter((s) => s.status === 'stale').length, openBlockers };
   };
-  const detail = (project: Project) => {
+  /** Every project answer goes through here, so a client's always passes the allow-list. */
+  const detail = (project: Project, user: AuthUser) => {
     const brand = db.data.brands.find((b) => b.id === project.brandId);
     const briefForm = normalizeBriefForm(project.briefForm);
     const blockers = engine.blockers(project);
@@ -70,7 +72,8 @@ export function registerProjects(router: Router, db: Db, config: AppConfig, engi
       if (state.key !== 'build' || !state.output || !Array.isArray(data?.checklist)) return state;
       return { ...state, output: { ...state.output, data: { ...data, checklist: withLiveBlockers(data.checklist, blockers) } } };
     });
-    return { ...project, briefForm, briefCompleteness: briefCompleteness(briefForm), brand: brand ? { id: brand.id, name: brand.name, slug: brand.slug } : null, progress: progress(project), blockers, phases };
+    const full = { ...project, briefForm, briefCompleteness: briefCompleteness(briefForm), brand: brand ? { id: brand.id, name: brand.name, slug: brand.slug } : null, progress: progress(project), blockers, phases };
+    return user.role === 'client' ? clientProject(full) : full;
   };
 
   router.get(`${P}/projects`, { auth: 'user' }, (ctx) => {
@@ -80,7 +83,8 @@ export function registerProjects(router: Router, db: Db, config: AppConfig, engi
     const visible = db.data.projects.filter((p) => user.role === 'admin' || p.brandId === user.brandId);
     const page = applyListQuery(visible, query, PROJECT_LIST);
     const brandName = new Map(db.data.brands.map((b) => [b.id, b.name]));
-    return new Paginated(page.items.map((p) => ({ ...p, brandName: brandName.get(p.brandId) ?? '', progress: progress(p) })), query, page.totalItems);
+    const items = page.items.map((p) => ({ ...p, brandName: brandName.get(p.brandId) ?? '', progress: progress(p) }));
+    return new Paginated(user.role === 'client' ? items.map(clientListItem) : items, query, page.totalItems);
   });
 
   router.post(`${P}/projects`, { auth: RUN_ROLES }, (ctx) => {
@@ -99,10 +103,10 @@ export function registerProjects(router: Router, db: Db, config: AppConfig, engi
     db.data.projects.push(project);
     db.save();
     ctx.status(201, 'Project created');
-    return detail(project);
+    return detail(project, currentUser(ctx));
   });
 
-  router.get(`${P}/projects/:id`, { auth: 'user' }, (ctx) => detail(find(ctx.params.id ?? '', currentUser(ctx))));
+  router.get(`${P}/projects/:id`, { auth: 'user' }, (ctx) => detail(find(ctx.params.id ?? '', currentUser(ctx)), currentUser(ctx)));
 
   router.patch(`${P}/projects/:id`, { auth: RUN_ROLES }, (ctx) => {
     const project = find(ctx.params.id ?? '', currentUser(ctx));
@@ -119,7 +123,7 @@ export function registerProjects(router: Router, db: Db, config: AppConfig, engi
     if (raw.briefForm !== undefined) project.briefForm = normalizeBriefForm(raw.briefForm);
     project.updatedAt = new Date().toISOString();
     db.save();
-    return detail(project);
+    return detail(project, currentUser(ctx));
   });
 
   router.delete(`${P}/projects/:id`, { auth: ['admin', 'brand_admin'] }, (ctx) => {
@@ -139,7 +143,7 @@ export function registerProjects(router: Router, db: Db, config: AppConfig, engi
     project.updatedAt = new Date().toISOString();
     db.save();
     ctx.status(200, 'Phase finished');
-    return detail(project);
+    return detail(project, currentUser(ctx));
   });
 
   // Draws one visual etude. Costs an image-model call, so it is limited like a phase run.
@@ -149,7 +153,7 @@ export function registerProjects(router: Router, db: Db, config: AppConfig, engi
     if (!Number.isInteger(index) || index < 0 || index > 9) throw badRequest('Invalid etude number');
     await engine.renderEtude(project, index);
     ctx.status(200, 'Image created');
-    return detail(project);
+    return detail(project, currentUser(ctx));
   });
 
   router.get(`${P}/projects/:id/images/:file`, { auth: 'user' }, (ctx) => {
@@ -173,7 +177,7 @@ export function registerProjects(router: Router, db: Db, config: AppConfig, engi
     if (etude !== undefined && etude !== null && (!Number.isInteger(etude) || (etude as number) < 0 || (etude as number) > 9)) throw badRequest('Invalid etude number');
     engine.startScene(project, typeof etude === 'number' ? etude : null, currentUser(ctx));
     ctx.status(202, '3D design started');
-    return detail(project);
+    return detail(project, currentUser(ctx));
   });
 
   router.get(`${P}/projects/:id/scene3d`, { auth: 'user' }, (ctx) => engine.sceneGeometry(find(ctx.params.id ?? '', currentUser(ctx))));
@@ -198,7 +202,7 @@ export function registerProjects(router: Router, db: Db, config: AppConfig, engi
     const etude = (ctx.body as { etude?: unknown } | null)?.etude;
     if (etude !== undefined && etude !== null && (!Number.isInteger(etude) || (etude as number) < 0 || (etude as number) > 9)) throw badRequest('Invalid etude number');
     await engine.renderItem(project, ctx.params.item ?? '', typeof etude === 'number' ? etude : null);
-    return detail(project);
+    return detail(project, currentUser(ctx));
   });
 
   router.get(`${P}/projects/:id/model.mtl`, { auth: 'user' }, (ctx) => new Raw(Buffer.from(toMtlFile(engine.sceneGeometry(find(ctx.params.id ?? '', currentUser(ctx)))), 'utf8'), 'text/plain; charset=utf-8'));
@@ -217,7 +221,7 @@ export function registerProjects(router: Router, db: Db, config: AppConfig, engi
     engine.resolveBlocker(project, ctx.params.blockerId ?? '', { status: body.status, owner: body.owner ?? null, note: body.note ?? '' }, user);
     project.updatedAt = new Date().toISOString();
     db.save();
-    return detail(project);
+    return detail(project, currentUser(ctx));
   });
 
   router.post(`${P}/projects/:id/phases/:phase/decision`, { auth: DECIDE_ROLES }, (ctx) => {
@@ -228,11 +232,15 @@ export function registerProjects(router: Router, db: Db, config: AppConfig, engi
     project.updatedAt = new Date().toISOString();
     db.save();
     ctx.status(200, body.approve ? 'Approved' : 'Rejected');
-    return detail(project);
+    return detail(project, currentUser(ctx));
   });
 
   // What rejecting this output, or changing its decision, would make stale. Read before the question is asked.
-  router.get(`${P}/projects/:id/phases/:phase/decision/impact`, { auth: DECIDE_ROLES }, (ctx) => engine.decisionImpact(find(ctx.params.id ?? '', currentUser(ctx)), ctx.params.phase ?? ''));
+  router.get(`${P}/projects/:id/phases/:phase/decision/impact`, { auth: DECIDE_ROLES }, (ctx) => {
+    const user = currentUser(ctx);
+    const impact = engine.decisionImpact(find(ctx.params.id ?? '', user), ctx.params.phase ?? '');
+    return user.role === 'client' ? clientImpact(impact) : impact;
+  });
 
   router.post(`${P}/projects/:id/phases/:phase/decision/undo`, { auth: DECIDE_ROLES }, (ctx) => {
     const user = currentUser(ctx);
@@ -241,6 +249,6 @@ export function registerProjects(router: Router, db: Db, config: AppConfig, engi
     project.updatedAt = new Date().toISOString();
     db.save();
     ctx.status(200, 'Decision undone');
-    return detail(project);
+    return detail(project, currentUser(ctx));
   });
 }

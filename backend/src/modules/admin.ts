@@ -30,11 +30,16 @@ export function registerAdmin(router: Router, db: Db, config: AppConfig, llmName
 
   router.get(`${P}/health`, { auth: 'public' }, () => ({ status: 'ok', uptimeSeconds: Math.round(process.uptime()) }));
 
-  router.get(`${P}/system`, { auth: 'user' }, () => ({
-    llm: { mode: config.llm.mode, model: llmName, imageModel, maxContextChars: config.llm.maxContextChars },
-    briefForm: BRIEF_FORM,
-    phases: PHASES.map(({ key, index, title, kind, gate, skill, summary }) => ({ key, index, title, kind, gate, skill, summary })),
-  }));
+  // The model's name and mode are for the platform admin; the studio's phases are not for a client. Everyone may know whether pictures can be made.
+  router.get(`${P}/system`, { auth: 'user' }, (ctx) => {
+    const { role } = currentUser(ctx);
+    return {
+      images: imageModel !== null,
+      briefForm: BRIEF_FORM,
+      ...(role === 'client' ? {} : { phases: PHASES.map(({ key, index, title, kind, gate, skill, summary }) => ({ key, index, title, kind, gate, skill, summary })) }),
+      ...(role === 'admin' ? { llm: { mode: config.llm.mode, model: llmName, imageModel, maxContextChars: config.llm.maxContextChars } } : {}),
+    };
+  });
 
   // ----- Users -------------------------------------------------------------
 
@@ -87,7 +92,7 @@ export function registerAdmin(router: Router, db: Db, config: AppConfig, llmName
 
   // ----- General skills: defined once, active for every brand ----------------
 
-  router.get(`${P}/skills`, { auth: 'user' }, () => [...db.data.skills].sort((a, b) => a.phase.localeCompare(b.phase)));
+  router.get(`${P}/skills`, { auth: ['admin'] }, () => [...db.data.skills].sort((a, b) => a.phase.localeCompare(b.phase)));
 
   router.patch(`${P}/skills/:id`, { auth: ['admin'] }, (ctx) => {
     const skill = db.data.skills.find((s) => s.id === ctx.params.id);

@@ -194,7 +194,7 @@ test('the whole process: 11 phases, 7 gates, every skill reads all brand knowled
     assert.ok(request.user.includes('همیشه رسمی بنویس.'), request.phase);
   }
 
-  const project = (await call('GET', `/projects/${projectId}`, { token: clientA })).body.data;
+  const project = (await call('GET', `/projects/${projectId}`, { token: designerA })).body.data;
   const space = project.phases[5].output.data;
   // Code computed it, and it matches the reference scenario. It was 1105820818 with 32 rows while fabrication and
   // installation were priced: 218200000 of labour and the 7% reserve on it (15274000) are no longer in the total.
@@ -217,7 +217,8 @@ test('structured brief: stored clean, drives the takeoff, and visual etudes get 
 
   const system = await call('GET', '/system', { token: designerA });
   assert.ok(system.body.data.briefForm.length >= 6);
-  assert.equal(system.body.data.llm.imageModel, 'mock');
+  assert.equal(system.body.data.images, true);
+  assert.equal((await call('GET', '/system', { token: admin })).body.data.llm.imageModel, 'mock');
 
   const before = llm.calls.length;
   for (const phase of ['intake', 'brief', 'experience', 'ideas', 'items', 'space', 'identity']) {

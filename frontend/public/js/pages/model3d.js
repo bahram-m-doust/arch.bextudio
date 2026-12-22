@@ -225,7 +225,9 @@ export function modelSection(data, ctx) {
       try { ctx.onProject((await api.get(`/projects/${ctx.projectId}`)).data); } catch { setTimeout(poll, 6000); }
     }, 5000);
   }
-  const status = !job ? h('p', { class: 'ds-caption' }, 'مدل فعلی حجمی است. «طراحی سه‌بعدی دقیق» مبلمان، سازه و متریال را روی همین چیدمان می‌سازد؛ کد هر قطعه را کنترل می‌کند.')
+  // Someone who does not run phases gets the state only, not the model's name or the errors the code found.
+  const reader = () => (running ? h('p', { class: 'muted', role: 'status' }, 'مدل سه‌بعدی دقیق در حال ساخته شدن است.') : null);
+  const status = !ctx.canRun ? reader() : !job ? h('p', { class: 'ds-caption' }, 'مدل فعلی حجمی است. «طراحی سه‌بعدی دقیق» مبلمان، سازه و متریال را روی همین چیدمان می‌سازد؛ کد هر قطعه را کنترل می‌کند.')
     : running ? h('p', { class: 'muted', role: 'status' }, `مدل ${job.model} در حال طراحی است (تلاش ${formatNumber(Math.max(1, job.attempts))} از ۳). ممکن است چند دقیقه طول بکشد؛ می‌توانید صفحه را ترک کنید.`)
     : job.status === 'done' ? h('div', { class: 'row' }, badge('طراحی کنترل و پذیرفته شد', 'ok'), h('span', { class: 'ds-caption' }, `${formatNumber(job.parts)} قطعه · ${formatNumber(job.attempts)} تلاش · `, h('span', { class: 'ltr' }, job.model), job.etude ? ` · اتود «${job.etude}»` : '', ` · ${formatDate(job.finishedAt)}`))
     : h('div', { class: 'alert warning' }, h('strong', {}, `طراحی پذیرفته نشد (${formatNumber(job.attempts)} تلاش، ${formatNumber(job.parts)} قطعه). ${data.scene ? 'مدل پذیرفته‌شدهٔ قبلی نمایش داده می‌شود.' : 'مدل حجمی نمایش داده می‌شود.'}`),
@@ -237,6 +239,6 @@ export function modelSection(data, ctx) {
       h('div', { class: 'panel' }, h('div', { class: 'panel-head' }, title, h('div', { class: 'row' }, preset('iso', 'سه‌بعدی'), preset('front', 'روبه‌رو'), preset('top', 'بالا'), names, download)), canvas),
       h('div', { class: 'panel' }, h('div', { class: 'panel-head' }, h('strong', {}, 'پلان با اندازه')), h('div', { class: 'panel-body' }, planBox, h('p', { class: 'ds-caption' }, 'خط پر: دیوار. خط‌چین: ضلع باز به راهرو. اندازه‌ها به متر.')))),
     message,
-    h('p', { class: 'ds-caption' }, model.source === 'model' ? 'جای زون‌ها پیشنهاد مدل است و کد درستی آن را بررسی کرده است. ' : 'جای زون‌ها را کد چیده است. ', 'برای چرخاندن، روی مدل بکشید یا کلیدهای جهت را بزنید.'));
+    h('p', { class: 'ds-caption' }, model.source === 'model' ? 'جای زون‌ها پیشنهاد مدل است و کد درستی آن را بررسی کرده است. ' : model.source === 'code' ? 'جای زون‌ها را کد چیده است. ' : '', 'برای چرخاندن، روی مدل بکشید یا کلیدهای جهت را بزنید.'));
   return root;
 }

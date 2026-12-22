@@ -85,7 +85,7 @@ function shell(outlet) {
     h('header', { class: 'topbar' },
       link(HOME, { class: 'brandmark', 'aria-label': 'Architecture Studio' }, h('img', { class: 'nav-logo', src: '/bextudio-logo.png', alt: 'Bextudio' })),
       h('nav', { class: 'nav grow', 'aria-label': 'اصلی' }, navItems(user).map((item) => link(item.href, { 'aria-current': path === item.href || path.startsWith(`${item.href}/`) ? 'page' : null }, item.label))),
-      system?.llm.mode === 'mock' ? h('span', { class: 'badge warn', title: 'کلید OpenRouter تنظیم نشده است' }, 'حالت نمونه، بدون مدل') : system ? h('span', { class: 'badge ok ltr' }, system.llm.model) : null,
+      system?.llm?.mode === 'mock' ? h('span', { class: 'badge warn', title: 'کلید OpenRouter تنظیم نشده است' }, 'حالت نمونه، بدون مدل') : system?.llm ? h('span', { class: 'badge ok ltr' }, system.llm.model) : null,
       h('div', { class: 'ds-caption' }, `${user.name} · ${ROLE_LABELS[user.role] ?? user.role}`),
       logoutButton),
     h('main', { class: 'page', id: 'outlet' }, outlet));
