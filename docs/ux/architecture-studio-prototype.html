@@ -47,7 +47,7 @@ ul{margin:0;padding-inline-start:20px}.change{align-self:flex-start;background:n
 .q{display:flex;flex-direction:column;gap:6px}.q label,.q legend{font-weight:600}.q input,.q select,.q textarea{width:100%;min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
 fieldset{border:0;margin:0;padding:0;min-width:0}.row{display:flex;flex-wrap:wrap;gap:10px}.row>*{flex:1 1 130px;min-width:0}
 .pick{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer}
-.pick input{width:20px;height:20px;min-height:0;margin-top:5px;flex:none;accent-color:var(--accent)}.pick:has(input:checked){border-color:var(--accent);background:var(--tint)}
+[hidden]{display:none!important}.pick input{width:20px;height:20px;min-height:0;margin-top:5px;flex:none;accent-color:var(--accent)}.pick:has(input:checked){border-color:var(--accent);background:var(--tint)}
 </style>
 <section class="view" id="start" data-name="شروع: پنج پرسش">
 <h1>پنج پرسش، بعد من کار را شروع می‌کنم</h1>
@@ -191,13 +191,13 @@ fieldset{border:0;margin:0;padding:0;min-width:0}.row{display:flex;flex-wrap:wra
 <section class="view" id="budget-cut" data-name="رد مبلغ: کجا کم کنم؟">
 <span class="state you">نوبت شماست</span>
 <h1>کجا کم کنم؟</h1>
-<p class="sub">مبلغ فعلی، بدون دستمزد، ۷۴۰ میلیون تومان است. این‌ها جاهایی است که می‌شود کم کرد بدون اینکه هدف غرفه آسیب ببیند.</p>
+<p class="sub">مبلغ فعلی، بدون دستمزد، <span id="cut-now">۷۴۰</span> میلیون تومان است. این‌ها جاهایی است که می‌شود کم کرد بدون اینکه هدف غرفه آسیب ببیند.</p>
 <p class="labor">دستمزد ساخت و نصب جداگانه محاسبه و اعلام می‌شود.</p>
 <fieldset class="q"><legend>یک یا چند مورد را انتخاب کنید</legend>
 <label class="pick"><input type="checkbox" id="cut-a" data-save="40"><span>اتاق گفت‌وگو با دیوارهٔ کوتاه‌تر و بدون سقف. <strong>حدود ۴۰ میلیون کمتر.</strong></span></label>
 <label class="pick"><input type="checkbox" id="cut-b" data-save="25"><span>دو ویترین به‌جای چهار. <strong>حدود ۲۵ میلیون کمتر.</strong></span></label>
 <label class="pick"><input type="checkbox" id="cut-c" data-save="35"><span>بدنه با متریال ساده‌تر. <strong>حدود ۳۵ میلیون کمتر.</strong> ظاهر تأییدشده کمی ساده‌تر می‌شود.</span></label></fieldset>
-<div class="q"><label for="cut-cap">یا سقف تازه را بنویسید تا خودم پیشنهاد بدهم</label><input id="cut-cap" placeholder="مثلاً ۸۵۰ میلیون تومان"></div>
+<div class="q"><label for="cut-cap">یا سقف تازه را بنویسید تا خودم پیشنهاد بدهم</label><input id="cut-cap" placeholder="مثلاً ۶۵۰ میلیون تومان"></div>
 <div class="card"><p><strong id="cut-sum">هنوز چیزی انتخاب نشده است.</strong></p><ul><li>طراح فقط قیمت قلم‌های تغییرکرده را دوباره می‌گیرد. حدود یک روز کاری.</li><li>مسیر حرکت و بقیهٔ طرح دست نمی‌خورد.</li><li>طرح و مبلغ فعلی نگه داشته می‌شود و می‌توانید به آن برگردید.</li></ul></div>
 <div class="acts"><button class="btn main" type="button" id="cut-ok" disabled>با این تغییرها دوباره حساب کن</button><button class="btn" type="button" data-go="decision-4">منصرف شدم؛ برگرد به مبلغ</button></div>
 </section>
@@ -277,6 +277,7 @@ function show() {
     waitTimer = setTimeout(() => view.classList.add('ready'), WAIT_MS);
   }
   if (name === 'change') { $('c-effect').hidden = true; $('c-next').textContent = 'ببینم چه می‌شود'; }
+  if (name === 'budget-cut') $('cut-now').textContent = fa(740 - saved);
   if (name === 'decision-4' || name === 'ready') drawBudget();
   window.scrollTo(0, 0);
 }
@@ -319,13 +320,18 @@ function cutSum() {
   const sum = [...document.querySelectorAll('#budget-cut input[type="checkbox"]')].filter((box) => box.checked).reduce((s, box) => s + Number(box.dataset.save), 0);
   const cap = $('cut-cap').value.trim();
   $('cut-ok').disabled = sum === 0 && cap === '';
-  $('cut-sum').textContent = sum ? `جمع کاهش حدود ${fa(sum)} میلیون تومان. مبلغ تازه حدود ${fa(740 - sum)} میلیون تومان، بدون دستمزد.` : cap ? 'با سقفی که نوشتید پیشنهاد کاهش می‌دهم.' : 'هنوز چیزی انتخاب نشده است.';
+  $('cut-sum').textContent = sum ? `جمع کاهش حدود ${fa(sum)} میلیون تومان. مبلغ تازه حدود ${fa(740 - saved - sum)} میلیون تومان، بدون دستمزد.` : cap ? 'با سقفی که نوشتید پیشنهاد کاهش می‌دهم.' : 'هنوز چیزی انتخاب نشده است.';
   return sum;
 }
 $('budget-cut').addEventListener('input', cutSum);
 $('cut-ok').addEventListener('click', () => {
-  saved = cutSum() || 70; // a typed ceiling alone: the sample assumes a 70 million cut
-  toast('تغییرها ثبت شد. طراح قیمت قلم‌های تغییرکرده را دوباره می‌گیرد.', () => { saved = 0; go('decision-4'); });
+  const before = saved;
+  const picked = [...document.querySelectorAll('#budget-cut input[type="checkbox"]')].filter((box) => box.checked);
+  saved += cutSum() || 70; // a typed ceiling alone: the sample assumes a 70 million cut
+  picked.forEach((box) => { box.checked = false; box.closest('label').hidden = true; }); // an applied cut is not offered twice
+  $('cut-cap').value = '';
+  cutSum();
+  toast('تغییرها ثبت شد. طراح قیمت قلم‌های تغییرکرده را دوباره می‌گیرد.', () => { saved = before; picked.forEach((box) => { box.closest('label').hidden = false; }); go('decision-4'); });
   go('price-wait');
 });
 // Stuck: every option ends the block; the sample then continues with the layout work.
