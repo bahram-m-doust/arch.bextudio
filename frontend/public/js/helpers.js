@@ -77,6 +77,14 @@ export const torobSearchUrl = (key) => (Object.hasOwn(TOROB_QUERIES, key) ? `htt
 export const ROLE_LABELS = { admin: 'ادمین پلتفرم', brand_admin: 'ادمین برند', designer: 'طراح', client: 'کارفرما' };
 export const STATUS_LABELS = { locked: 'قفل', ready: 'آمادهٔ اجرا', stale: 'نیاز به اجرای دوباره', done: 'انجام‌شده', approved: 'تأییدشده', rejected: 'ردشده' };
 export const STATUS_TONE = { locked: '', ready: 'info', stale: 'warn', done: 'info', approved: 'ok', rejected: 'bad' };
+/** Who settles a condition before the build. Same keys and labels as BLOCKER_OWNERS in the API. */
+export const BLOCKER_OWNERS = { manager: 'کارفرما', designer: 'طراح', brand_admin: 'ادمین برند', venue: 'سالن' };
+export const openBlockersText = (count) => (count > 0 ? `${formatNumber(count)} مانع باز` : '');
+/** Label and colour of a phase. A review with open blockers never reads as approved or done. */
+export function phaseStatusOf(phase, openBlockers) {
+  if (phase.key === 'docs' && openBlockers > 0 && (phase.status === 'approved' || phase.status === 'done')) return { text: openBlockersText(openBlockers), tone: 'warn', step: 'stale' };
+  return { text: STATUS_LABELS[phase.status], tone: STATUS_TONE[phase.status], step: phase.status };
+}
 
 /** Persian labels for the keys that appear in phase outputs. Unknown keys are shown as they are. */
 export const KEY_LABELS = {

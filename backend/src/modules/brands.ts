@@ -98,6 +98,7 @@ export function registerBrands(router: Router, db: Db, config: AppConfig): void 
     const brand = findBrand(db, ctx.params.id ?? '', currentUser(ctx));
     const projectIds = new Set(db.data.projects.filter((p) => p.brandId === brand.id).map((p) => p.id));
     db.data.outputs = db.data.outputs.filter((o) => !projectIds.has(o.projectId));
+    db.data.blockers = db.data.blockers.filter((b) => !projectIds.has(b.projectId));
     db.data.projects = db.data.projects.filter((p) => p.brandId !== brand.id);
     db.data.knowledge = db.data.knowledge.filter((d) => d.brandId !== brand.id);
     db.data.users = db.data.users.filter((u) => u.brandId !== brand.id);

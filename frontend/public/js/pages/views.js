@@ -1,6 +1,6 @@
 import { api, errorText, fetchObjectUrl } from '../api.js';
-import { alertBox, badge, h, mount, renderOutput, takeoffTable } from '../dom.js';
-import { formatDate, formatNumber, laborNoteOf, VALUE_LABELS } from '../helpers.js';
+import { alertBox, badge, h, mount, nextId, renderOutput, takeoffTable } from '../dom.js';
+import { BLOCKER_OWNERS, formatDate, formatNumber, laborNoteOf, VALUE_LABELS } from '../helpers.js';
 import { modelSection } from './model3d.js';
 
 /**
@@ -198,12 +198,36 @@ function detail(data) {
     data.equipment_notes ? section('یادداشت تجهیزات', para(data.equipment_notes)) : null);
 }
 
-function docs(data) {
+const BLOCKER_BADGES = { open: ['باز', 'warn'], closed: ['بسته', 'ok'], condition: ['شرط پیش از ساخت', 'info'] };
+
+/** One blocker of the review: what was decided about it, and for the designer the two ways to settle it. */
+function blockerCard(blocker, ctx) {
+  const [label, tone] = BLOCKER_BADGES[blocker.status];
+  const form = () => {
+    const note = h('input', { class: 'input', id: nextId(), placeholder: 'چطور رفع شد؟ (برای بستن اجباری)', 'aria-label': 'یادداشت مانع' });
+    const owner = h('select', { class: 'select', id: nextId(), 'aria-label': 'مالک شرط' }, h('option', { value: '' }, 'مالک شرط'), Object.entries(BLOCKER_OWNERS).map(([value, name]) => h('option', { value }, name)));
+    const message = h('div', {});
+    // Checked here first, so a missing field does not redraw the page and lose what was typed.
+    const missing = (control, error) => { mount(message, alertBox(error)); control.focus(); };
+    return h('div', { class: 'stack-sm' }, message, h('div', { class: 'row' }, note,
+      h('button', { class: 'btn small', type: 'button', onclick: () => (note.value.trim() ? ctx.resolveBlocker(blocker.id, { status: 'closed', note: note.value.trim() }) : missing(note, 'بنویسید این مانع چطور رفع شد.')) }, 'بستن مانع'),
+      owner,
+      h('button', { class: 'btn outline small', type: 'button', onclick: () => (owner.value ? ctx.resolveBlocker(blocker.id, { status: 'condition', owner: owner.value, note: note.value.trim() }) : missing(owner, 'مالک شرط را انتخاب کنید.')) }, 'شرط پیش از ساخت')));
+  };
+  return h('div', { class: 'touchpoint' },
+    h('div', { class: 'row' }, h('strong', { class: 'grow' }, blocker.text), badge(label, tone)),
+    blocker.owner ? h('p', { class: 'ds-caption' }, `مالک: ${BLOCKER_OWNERS[blocker.owner]}`) : null,
+    blocker.note ? h('p', {}, blocker.note) : null,
+    blocker.closedAt ? h('p', { class: 'ds-caption' }, formatDate(blocker.closedAt)) : null,
+    blocker.status === 'open' && ctx.canResolve ? form() : null);
+}
+
+function docs(data, ctx) {
   const review = data.review ?? {};
   const s = data.schedule ?? {};
   return h('div', { class: 'stack' },
     section('نتیجهٔ بازبینی مستقل', h('p', { class: 'lead' }, text(review.verdict))),
-    (review.blockers ?? []).length ? section('مانع‌هایی که پیش از ساخت باید رفع شود', h('div', { class: 'stack-sm' }, review.blockers.map((b) => alertBox(String(b), 'warning')))) : h('div', {}, badge('مانعی ثبت نشده است', 'ok')),
+    ctx.blockers.length ? section('مانع‌هایی که پیش از ساخت باید رفع شود', h('div', { class: 'stack-sm' }, ctx.blockers.map((b) => blockerCard(b, ctx)))) : h('div', {}, badge('مانعی ثبت نشده است', 'ok')),
     section('امتیاز معیارها (از ۵)', h('div', { class: 'stack-sm' }, (review.rubric ?? []).map((r) => h('div', { class: 'touchpoint' },
       h('div', { class: 'row' }, h('strong', { class: 'grow' }, text(r.criterion)), h('span', { class: 'score' }, formatNumber(Number(r.score)))), bar(Number(r.score) / 5, Number(r.score) < 3 ? 'warn' : ''), h('p', { class: 'ds-caption' }, text(r.finding)))))),
     section('برنامهٔ ساخت (از متره)', h('div', { class: 'tiles' },
