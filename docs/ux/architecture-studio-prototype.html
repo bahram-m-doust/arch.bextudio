@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نمونهٔ مسیر مدیر در Architecture Studio</title>
+<style>
+/* Layout: one narrow task column; each view answers one question and ends in one primary action. */
+:root{--bg:#f2f3f1;--card:#fff;--ink:#14171a;--ink2:#5a616a;--line:#d9dcd8;--accent:#0b6f85;--on:#fff;--tint:#e3f1f4;--good:#1d7a46;--warn:#9a6400;--font:Vazirmatn,"Segoe UI",Tahoma,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171a;--card:#1d2125;--ink:#ecebe7;--ink2:#a5abb3;--line:#343a40;--accent:#6fc3d6;--on:#0c1c21;--tint:#1c3138;--good:#7bd3a0;--warn:#f0b95a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14171a;--card:#1d2125;--ink:#ecebe7;--ink2:#a5abb3;--line:#343a40;--accent:#6fc3d6;--on:#0c1c21;--tint:#1c3138;--good:#7bd3a0;--warn:#f0b95a;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.85}
+h1,h2,h3,p{margin:0}h1{font-size:24px;line-height:1.45;text-wrap:balance}h2{font-size:17px}button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}svg{max-width:100%;height:auto;display:block}
+.view{display:none}.view.on{display:flex;flex-direction:column;gap:18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+.top a{color:var(--ink);text-decoration:none;font-weight:700}.sample{font-size:12px;color:var(--warn);border:1px solid currentColor;border-radius:999px;padding:0 10px;white-space:nowrap}
+main{max-width:640px;margin:0 auto;padding:24px 16px 64px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer;text-decoration:none;color:var(--ink);text-align:center}
+.btn.main{background:var(--accent);border-color:var(--accent);color:var(--on)}.btn:disabled{opacity:.5;cursor:not-allowed}
+.acts{display:flex;flex-wrap:wrap;gap:10px}.acts .btn{flex:1 1 180px}.sub{color:var(--ink2);font-size:14px}
+.state{font-size:13px;font-weight:700;color:var(--accent)}.state.you{color:var(--warn)}.state.ok{color:var(--good)}
+ul{margin:0;padding-inline-start:20px}.change{align-self:flex-start;background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;cursor:pointer}
+.who{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0}.who dt{color:var(--ink2)}.who dd{margin:0;font-weight:600}
+</style>
+<header class="top"><a href="#home">غرفهٔ من</a><span class="sample">دادهٔ نمونه</span></header>
+<main>
+<div class="toast" id="toast" role="status"><span id="toast-text"></span><button type="button" id="toast-undo">برگردان</button></div>
+
+<section class="view on" id="home" data-name="خانه">
+<h1>پروژه‌های شما</h1>
+<div class="card"><span class="state you">نوبت شماست</span><h2>غرفهٔ نمایشگاه صنایع غذایی</h2><p>سه ظاهر برای غرفه آماده است. یکی را انتخاب کنید.</p><a class="btn main" href="#decision-3">دیدن و انتخاب</a></div>
+<div class="card"><span class="state you">گیر کرده‌ام</span><h2>غرفهٔ نمایشگاه نوشیدنی</h2><p>سالن هنوز جواب یک پرسش را نداده است. می‌توانید منتظر بمانید یا راه دیگری انتخاب کنید.</p><a class="btn" href="#stuck">ببینم چه شده</a></div>
+<div class="card"><span class="state">منتظر طراح</span><h2>غرفهٔ همایش صادرات</h2><p>طراح دارد قیمت روز می‌گیرد. ۱۰ از ۱۷ قیمت رسیده است. کاری از شما لازم نیست.</p><a class="btn" href="#price-wait">جزئیات</a></div>
+<div class="card"><span class="state">ایجنت در حال کار</span><h2>غرفهٔ نمایشگاه بسته‌بندی</h2><p>دارم سه مسیر حرکت برای بازدیدکننده طراحی می‌کنم. حدود ۸ دقیقه مانده. کاری از شما لازم نیست.</p><a class="btn" href="#working-2">ببینم چه می‌کنی</a></div>
+<div class="card"><span class="state ok">آماده است</span><h2>غرفهٔ نمایشگاه شیرینی و شکلات</h2><p>طرح، مبلغ و فایل‌های غرفه‌ساز آماده است.</p><a class="btn" href="#ready">دیدن نتیجه</a></div>
+<a class="btn main" href="#start">غرفهٔ تازه می‌خواهم</a>
+</section>
+
+<style>
+.q{display:flex;flex-direction:column;gap:6px}.q label,.q legend{font-weight:600}.q input,.q select,.q textarea{width:100%;min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+fieldset{border:0;margin:0;padding:0;min-width:0}.row{display:flex;flex-wrap:wrap;gap:10px}.row>*{flex:1 1 130px;min-width:0}
+.pick{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer}
+.pick input{width:20px;height:20px;min-height:0;margin-top:5px;flex:none;accent-color:var(--accent)}.pick:has(input:checked){border-color:var(--accent);background:var(--tint)}
+</style>
+<section class="view" id="start" data-name="شروع: پنج پرسش">
+<h1>پنج پرسش، بعد من کار را شروع می‌کنم</h1>
+<p class="sub">بقیه را خودم فرض می‌کنم و به شما می‌گویم. هر فرض را بعداً می‌توانید عوض کنید.</p>
+<div class="q"><label for="q-expo">۱. کدام نمایشگاه و چه تاریخی؟</label><input id="q-expo" value="نمایشگاه صنایع غذایی تهران، ۱۲ تا ۱۵ خرداد ۱۴۰۶"></div>
+<fieldset class="q"><legend>۲. مهم‌ترین نتیجه‌ای که از این غرفه می‌خواهید چیست؟</legend>
+<label class="pick"><input type="radio" name="goal" id="q-goal-b" checked><span>مذاکره با خریداران تجاری و گرفتن قرار پیگیری</span></label>
+<label class="pick"><input type="radio" name="goal" id="q-goal-c"><span>معرفی محصول به مصرف‌کننده</span></label></fieldset>
+<div class="q"><label for="q-aud">۳. بیشتر چه کسانی باید به غرفه بیایند؟</label><input id="q-aud" value="مسئولان خرید فروشگاه‌های زنجیره‌ای و نمایندگان پخش"></div>
+<fieldset class="q"><legend>۴. ابعاد و موقعیت غرفه</legend><p class="sub">این عددها در قرارداد غرفه با برگزارکننده آمده است.</p>
+<div class="row"><label>طول (متر)<input id="q-len" inputmode="decimal" value="۱۲"></label><label>عرض (متر)<input id="q-wid" inputmode="decimal" value="۱۰"></label>
+<label>چند طرف غرفه باز است؟<select id="q-pos"><option>یک طرف</option><option selected>دو طرف</option><option>سه طرف</option><option>هر چهار طرف</option></select></label></div></fieldset>
+<div class="q"><label for="q-bud">۵. سقف بودجه (اختیاری)</label><input id="q-bud" value="۱ میلیارد تومان"><p class="sub">اگر بنویسید، هر برآورد را با آن مقایسه می‌کنم.</p></div>
+<a class="btn main" href="#working-1">شروع کن</a>
+</section>
+
+<style>
+.steps{list-style:none;padding:0;display:flex;flex-direction:column;gap:8px}.steps li{display:flex;gap:10px;align-items:baseline}
+.steps li::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;border:2px solid var(--line)}
+.steps .done::before,.wait.ready .steps li::before{background:var(--good);border-color:var(--good)}.steps .now{font-weight:700}
+.wait:not(.ready) .steps .now::before{border-color:var(--accent);background:var(--accent);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.wait .after,.wait.ready .before{display:none}.wait.ready .after{display:flex;flex-direction:column;gap:10px}
+.meter{height:10px;border-radius:999px;background:var(--line);overflow:hidden}.meter span{display:block;height:100%;background:var(--warn)}.meter.ok span{background:var(--good)}
+</style>
+<section class="view wait" id="working-1" data-name="ایجنت در حال کار، پیش از تصمیم ۱">
+<span class="state before">ایجنت در حال کار</span><span class="state you after">نوبت شماست</span>
+<h1 class="before">دارم خواستهٔ شما را مرتب می‌کنم</h1><h1 class="after">خلاصه آماده است</h1>
+<div class="card"><ul class="steps"><li class="done">خواندن اطلاعات برند شما</li><li class="now">نوشتن خلاصهٔ خواستهٔ شما</li><li>جدا کردن پرسش‌هایی که فقط شما جوابش را دارید</li></ul>
+<p class="before"><strong>حدود ۲ دقیقه مانده.</strong> می‌توانید این صفحه را ببندید؛ وقتی نوبت شما شد خبر می‌دهم.</p>
+<p class="sub before">در این نمونه، انتظار چند ثانیه است.</p>
+<div class="after"><p>خلاصه و دو پرسش آماده است.</p><a class="btn main" href="#decision-1">دیدن خلاصه</a></div></div>
+<div class="card"><h2>فرض‌هایی که تا اینجا گذاشته‌ام</h2><ul><li>ارتفاع مجاز سالن ۳ متر است.</li><li>غرفه یک طبقه است.</li><li>پذیرایی با نمونهٔ محصول مجاز است.</li></ul><button class="change" type="button" data-go="change">یکی از این‌ها درست نیست</button></div>
+</section>
+
+<section class="view" id="decision-1" data-name="تصمیم ۱: درست فهمیدم؟">
+<span class="state you">نوبت شماست · تصمیم ۱ از ۴</span>
+<h1>درست فهمیدم؟</h1>
+<div class="card"><ul><li>غرفهٔ ۱۲ در ۱۰ متر، از دو طرف باز، برای جذب خریدار تجاری.</li><li>خریدار باید محصول را ببیند، بچشد و برای پیگیری قرار بگذارد.</li><li>خریدارِ کم‌وقت باید با چند قدم به میز اطلاعات برسد.</li></ul></div>
+<fieldset class="q"><legend>اتاق گفت‌وگو با خریدار چقدر بسته باشد؟</legend><p class="sub">روی هزینه و حس غرفه اثر دارد.</p>
+<label class="pick"><input type="radio" name="vip" id="d1-vip-a" checked><span>نیمه‌بسته، با دیوارهٔ کوتاه <strong>(پیشنهاد من)</strong></span></label>
+<label class="pick"><input type="radio" name="vip" id="d1-vip-b"><span>کاملاً بسته، با در</span></label>
+<label class="pick"><input type="radio" name="vip" id="d1-vip-c"><span>اتاق جدا نمی‌خواهم</span></label></fieldset>
+<fieldset class="q"><legend>چند نقطه برای چشیدن نمونه؟</legend>
+<label class="pick"><input type="radio" name="taste" id="d1-t-a" checked><span>دو نقطه <strong>(پیشنهاد من)</strong></span></label>
+<label class="pick"><input type="radio" name="taste" id="d1-t-b"><span>یک نقطه</span></label></fieldset>
+<div class="card"><h2>پرسش‌هایی که از شما نمی‌پرسم</h2><ul><li>برق، تهویه، بار کف و مجوز پذیرایی را <strong>طراح از سالن</strong> می‌پرسد.</li><li>مشخصات فنی تجهیزات را <strong>طراح</strong> تعیین می‌کند.</li></ul><p class="sub">تا جواب برسد با فرض‌های بالا جلو می‌روم و اگر جوابی طرح یا هزینه را عوض کرد خبر می‌دهم.</p></div>
+<div class="acts"><a class="btn main" href="#working-2">درست است، ادامه بده</a><button class="btn" type="button" data-go="change">چیزی را عوض کن</button></div>
+</section>
+
+<section class="view wait" id="working-2" data-name="ایجنت در حال کار، پیش از تصمیم ۲">
+<span class="state before">ایجنت در حال کار</span><span class="state you after">نوبت شماست</span>
+<h1 class="before">دارم مسیر حرکت بازدیدکننده را طراحی می‌کنم</h1><h1 class="after">سه مسیر آماده است</h1>
+<div class="card"><ul class="steps"><li class="done">نوشتن سفر بازدیدکننده، از پیش از نمایشگاه تا پیگیری</li><li class="now">ساختن سه مسیر حرکت در غرفه</li><li>نقد هر سه و انتخاب پیشنهاد</li></ul>
+<p class="before"><strong>حدود ۸ دقیقه مانده.</strong> می‌توانید این صفحه را ببندید؛ وقتی نوبت شما شد خبر می‌دهم.</p>
+<p class="sub before">در این نمونه، انتظار چند ثانیه است.</p>
+<div class="after"><p>سه مسیر و پیشنهاد من آماده است.</p><a class="btn main" href="#decision-2">دیدن سه مسیر</a></div></div>
+<button class="change" type="button" data-go="change">یا بنویسید چه چیزی را عوض کنم</button>
+</section>
+
+<style>
+.opts{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}.opt{flex-direction:column;gap:6px;padding:0;overflow:hidden;position:relative}
+.opt input{position:absolute;inset-inline-start:10px;top:6px}.opt .txt{padding:0 12px 12px;display:flex;flex-direction:column;gap:2px}.tag{font-size:12px;font-weight:700;color:var(--accent)}
+.pic{background:var(--tint);border-bottom:1px solid var(--line)}
+</style>
+<section class="view" id="decision-2" data-name="تصمیم ۲: مسیر حرکت">
+<span class="state you">نوبت شماست · تصمیم ۲ از ۴</span>
+<h1>بازدیدکننده چطور در غرفه حرکت کند؟</h1>
+<p class="sub">هزینهٔ هر سه تقریباً یکی است. تفاوت در تجربهٔ خریدار است.</p>
+<div class="opts">
+<label class="pick opt"><input type="radio" name="idea" id="d2-a" checked><svg class="pic" viewBox="0 0 200 120" role="img" aria-label="طرح ساده: یک مسیر مستقیم با دو شاخه"><rect x="20" y="15" width="160" height="90" fill="none" stroke="currentColor" stroke-width="2"/><path d="M100 105V40M100 70H55M100 55H150" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="35" r="7" fill="var(--accent)"/></svg><span class="txt"><span class="tag">پیشنهاد من</span><strong>راه کوتاه</strong><span>از هر ورودی مستقیم به میز اطلاعات. چشیدن و دیدن محصول دو شاخهٔ کناری‌اند.</span><span class="sub">برای خریدار کم‌وقت بهترین است.</span></span></label>
+<label class="pick opt"><input type="radio" name="idea" id="d2-b"><svg class="pic" viewBox="0 0 200 120" role="img" aria-label="طرح ساده: سه ایستگاه پشت سر هم"><rect x="20" y="15" width="160" height="90" fill="none" stroke="currentColor" stroke-width="2"/><path d="M40 95Q70 60 100 75T165 35" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round"/><circle cx="60" cy="74" r="6" fill="var(--accent)"/><circle cx="108" cy="74" r="6" fill="var(--accent)"/><circle cx="160" cy="38" r="6" fill="var(--accent)"/></svg><span class="txt"><strong>سه ایستگاه</strong><span>اول دیدن، بعد چشیدن، بعد گفت‌وگو. غرفه مثل یک قصهٔ کوتاه است.</span><span class="sub">جذاب‌تر است؛ برای خریدار عجول طولانی‌تر.</span></span></label>
+<label class="pick opt"><input type="radio" name="idea" id="d2-c"><svg class="pic" viewBox="0 0 200 120" role="img" aria-label="طرح ساده: یک میز بزرگ در مرکز"><rect x="20" y="15" width="160" height="90" fill="none" stroke="currentColor" stroke-width="2"/><rect x="70" y="45" width="60" height="30" rx="6" fill="var(--accent)"/><path d="M100 105V80M175 60H135" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round"/></svg><span class="txt"><strong>میز چشیدن در مرکز</strong><span>همه دور یک میز می‌چشند و همان‌جا گفت‌وگو شروع می‌شود.</span><span class="sub">صمیمی است؛ در شلوغی صف می‌سازد.</span></span></label>
+</div>
+<div class="acts"><a class="btn main" href="#working-3">همین را انتخاب می‌کنم</a><a class="btn" href="#working-3" id="d2-auto">خودت انتخاب کن</a></div>
+<button class="change" type="button" data-go="change">هیچ‌کدام؛ بنویسم چه می‌خواهم</button>
+</section>
+
+<section class="view wait" id="working-3" data-name="ایجنت در حال کار، پیش از تصمیم ۳">
+<span class="state before">ایجنت در حال کار</span><span class="state you after">نوبت شماست</span>
+<h1 class="before">دارم غرفه را می‌چینم و ظاهرش را می‌سازم</h1><h1 class="after">سه ظاهر آماده است</h1>
+<div class="card"><ul class="steps"><li class="done">فهرست اقلام لازم غرفه</li><li class="done">چیدمان و اندازه‌ها</li><li class="now">سه ظاهر، با تصویر و مدل سه‌بعدی</li></ul>
+<p class="before"><strong>حدود ۱۵ دقیقه مانده.</strong> می‌توانید این صفحه را ببندید؛ وقتی نوبت شما شد خبر می‌دهم.</p>
+<p class="sub before">در این نمونه، انتظار چند ثانیه است.</p>
+<div class="after"><p>سه ظاهر و یک برآورد اولیه آماده است.</p><a class="btn main" href="#decision-3">دیدن سه ظاهر</a></div></div>
+<button class="change" type="button" data-go="change">یا بنویسید چه چیزی را عوض کنم</button>
+</section>
+
+<style>
+.look1{--a:#5b3a92;--b:#e9e4da}.look2{--a:#0b6f85;--b:#f0ede6}.look3{--a:#b0582b;--b:#e6e8e4}
+.money{font-size:22px;font-weight:700;line-height:1.5}.note{border-inline-start:4px solid var(--warn);padding-inline-start:12px;display:flex;flex-direction:column;gap:6px}
+.labor{border:1px dashed var(--warn);border-radius:8px;padding:6px 10px;font-weight:600}.unit{font-size:14px;font-weight:400;color:var(--ink2)}
+.lines{width:100%;border-collapse:collapse}.lines td{padding:6px 0;border-bottom:1px solid var(--line)}.lines td:last-child{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
+</style>
+<section class="view" id="decision-3" data-name="تصمیم ۳: ظاهر">
+<span class="state you">نوبت شماست · تصمیم ۳ از ۴</span>
+<h1>کدام ظاهر را می‌پسندید؟</h1>
+<div class="opts">
+<label class="pick opt look1"><input type="radio" name="look" id="d3-a"><svg class="pic" viewBox="0 0 200 120" role="img" aria-label="تصویر نمونهٔ ظاهر اول"><rect width="200" height="120" fill="var(--b)"/><rect x="25" y="30" width="60" height="70" fill="var(--a)"/><rect x="95" y="50" width="80" height="50" fill="#fff" stroke="var(--a)"/><rect y="100" width="200" height="20" fill="#cfcabd"/></svg><span class="txt"><strong>دیوار بنفش آرام</strong><span>زمینهٔ روشن، یک دیوار رنگ برند، نور نرم.</span></span></label>
+<label class="pick opt look2"><input type="radio" name="look" id="d3-b"><svg class="pic" viewBox="0 0 200 120" role="img" aria-label="تصویر نمونهٔ ظاهر دوم"><rect width="200" height="120" fill="var(--b)"/><path d="M20 100V40l40-15 40 15v60z" fill="var(--a)"/><rect x="115" y="55" width="65" height="45" fill="#fff" stroke="var(--a)"/><rect y="100" width="200" height="20" fill="#cfcabd"/></svg><span class="txt"><span class="tag">پیشنهاد من</span><strong>پیشخوان تاخورده</strong><span>یک حجم مرکزی که از دور دیده می‌شود.</span></span></label>
+<label class="pick opt look3"><input type="radio" name="look" id="d3-c"><svg class="pic" viewBox="0 0 200 120" role="img" aria-label="تصویر نمونهٔ ظاهر سوم"><rect width="200" height="120" fill="var(--b)"/><rect x="15" y="35" width="45" height="65" fill="var(--a)"/><rect x="140" y="35" width="45" height="65" fill="var(--a)"/><rect x="70" y="60" width="60" height="40" fill="#fff" stroke="var(--a)"/><rect y="100" width="200" height="20" fill="#cfcabd"/></svg><span class="txt"><strong>دو ورودی، یک هسته</strong><span>هر ورودی رنگ خودش را دارد.</span></span></label>
+</div>
+<p class="sub">تصویرها در این نمونه طرح ساده‌اند. در محصول، تصویر واقعی و مدل سه‌بعدی چرخان همین‌جا می‌آید.</p>
+<div class="card"><h2>برآورد اولیهٔ هزینه</h2><p class="money">۶۵۰ تا ۸۵۰ میلیون تومان <span class="unit">بدون دستمزد</span></p>
+<p class="labor">دستمزد ساخت و نصب جداگانه محاسبه و اعلام می‌شود.</p>
+<div class="note"><strong>این عدد هنوز قطعی نیست و الان از شما تأییدش را نمی‌خواهم.</strong><div class="meter" aria-hidden="true"><span style="width:4%"></span></div><p class="sub">هیچ‌کدام از ۱۷ قیمتِ پایهٔ این برآورد هنوز با بازار سنجیده نشده است. بعد از انتخاب ظاهر، طراح قیمت روز می‌گیرد و مبلغ جدا برای تأیید شما می‌آید.</p></div>
+<ul><li>سقف شما ۱ میلیارد تومان است. این بازه زیر سقف است، ولی دستمزد هنوز در آن نیست.</li><li>ظاهری که انتخاب می‌کنید فعلاً مبلغ را عوض نمی‌کند.</li></ul></div>
+<div class="acts"><button class="btn main" type="button" id="d3-ok" data-go="price-wait" disabled>این ظاهر را تأیید می‌کنم</button><button class="btn" type="button" data-go="change">تغییر می‌خواهم</button></div>
+<p class="sub" id="d3-hint">اول یکی از سه ظاهر را انتخاب کنید.</p>
+</section>
+
+<section class="view wait" id="price-wait" data-name="منتظر طراح: استعلام قیمت">
+<span class="state before">منتظر طراح</span><span class="state you after">نوبت شماست</span>
+<h1 class="before">طراح دارد قیمت روز می‌گیرد</h1><h1 class="after">قیمت‌ها کامل شد</h1>
+<div class="card before"><p>برای اینکه مبلغ قابل اتکا باشد، طراح برای هر قلم از تأمین‌کننده قیمت می‌گیرد و با منبع و تاریخ ثبت می‌کند.</p>
+<dl class="who"><dt>چه کسی</dt><dd>مهندس نمونه، طراح</dd><dt>از کی</dt><dd>دوشنبه ۴ اردیبهشت</dd><dt>معمولاً چقدر</dt><dd>۲ تا ۳ روز کاری</dd></dl>
+<div><strong>۱۰ از ۱۷ قیمت رسیده است</strong><div class="meter ok" role="img" aria-label="۱۰ از ۱۷ قیمت رسیده است"><span style="width:59%"></span></div></div>
+<p>با قیمت‌های رسیده، برآورد فعلاً <strong>۷۰۰ تا ۷۸۰ میلیون تومان</strong> است، بدون دستمزد.</p>
+<p class="labor">دستمزد ساخت و نصب جداگانه محاسبه و اعلام می‌شود.</p>
+<p><strong>کاری از شما لازم نیست.</strong> وقتی همهٔ قیمت‌ها رسید خبر می‌دهم تا مبلغ را ببینید و تصمیم بگیرید.</p>
+<p class="sub">در این نمونه، انتظار چند ثانیه است.</p></div>
+<div class="card after"><p>هر ۱۷ قیمت رسید: ۱۴ قیمت با پیش‌فاکتور و ۳ قیمت تخمینی.</p><a class="btn main" href="#decision-4">دیدن مبلغ</a></div>
+<button class="change" type="button" data-go="change">یا بنویسید چه چیزی را عوض کنم</button>
+</section>
+
+<section class="view" id="decision-4" data-name="تصمیم ۴: مبلغ">
+<span class="state you">نوبت شماست · تصمیم ۴ از ۴</span>
+<h1>این مبلغ را تأیید می‌کنید؟</h1>
+<div class="card"><p class="money"><span id="b-total">۷۴۰</span> میلیون تومان <span class="unit">بدون دستمزد</span></p>
+<p class="labor">دستمزد ساخت و نصب جداگانه محاسبه و اعلام می‌شود.</p>
+<p id="b-vs">۲۶۰ میلیون تومان زیر سقف ۱ میلیاردی شما، پیش از دستمزد.</p>
+<p class="sub" id="b-cutnote" hidden></p>
+<div class="note"><strong>چقدر می‌شود به این عدد تکیه کرد؟</strong><div class="meter ok" role="img" aria-label="۱۴ از ۱۷ قیمت با پیش‌فاکتور"><span style="width:82%"></span></div><p class="sub">۱۴ از ۱۷ قیمت پیش‌فاکتور دارد. ۳ قیمت تخمینی است و می‌تواند مبلغ را تا ۲۵ میلیون تومان بالا یا پایین ببرد. قیمت‌ها تا ۲۰ اردیبهشت اعتبار دارد.</p></div>
+<table class="lines"><tbody><tr><td>سازه، بدنه و تجهیزات</td><td><span id="b-l1">۵۸۰</span> میلیون</td></tr><tr><td>حمل</td><td>۴۰ میلیون</td></tr><tr><td>هدیه، اقلام چاپی و یونیفرم</td><td>۶۵ میلیون</td></tr><tr><td>ذخیرهٔ پیش‌بینی‌نشده</td><td>۵۵ میلیون</td></tr></tbody></table>
+<p class="sub">در این مبلغ نیست: دستمزد ساخت و نصب، اجارهٔ زمین غرفه و هزینهٔ اقامت کارکنان.</p>
+<p class="sub">قیمت‌ها را مهندس نمونه (طراح) وارد کرده است.</p></div>
+<p class="sub">تأیید شما یعنی طرح با همین مبلغِ بدون دستمزد برای بررسی فنی نهایی می‌رود. این هنوز سفارش ساخت یا پرداخت نیست.</p>
+<div class="acts"><button class="btn main" type="button" id="d4-ok" data-go="expert">این مبلغ را تأیید می‌کنم</button><button class="btn" type="button" data-go="budget-cut">این مبلغ زیاد است</button></div>
+</section>
+
+<section class="view" id="budget-cut" data-name="رد مبلغ: کجا کم کنم؟">
+<span class="state you">نوبت شماست</span>
+<h1>کجا کم کنم؟</h1>
+<p class="sub">مبلغ فعلی، بدون دستمزد، ۷۴۰ میلیون تومان است. این‌ها جاهایی است که می‌شود کم کرد بدون اینکه هدف غرفه آسیب ببیند.</p>
+<p class="labor">دستمزد ساخت و نصب جداگانه محاسبه و اعلام می‌شود.</p>
+<fieldset class="q"><legend>یک یا چند مورد را انتخاب کنید</legend>
+<label class="pick"><input type="checkbox" id="cut-a" data-save="40"><span>اتاق گفت‌وگو با دیوارهٔ کوتاه‌تر و بدون سقف. <strong>حدود ۴۰ میلیون کمتر.</strong></span></label>
+<label class="pick"><input type="checkbox" id="cut-b" data-save="25"><span>دو ویترین به‌جای چهار. <strong>حدود ۲۵ میلیون کمتر.</strong></span></label>
+<label class="pick"><input type="checkbox" id="cut-c" data-save="35"><span>بدنه با متریال ساده‌تر. <strong>حدود ۳۵ میلیون کمتر.</strong> ظاهر تأییدشده کمی ساده‌تر می‌شود.</span></label></fieldset>
+<div class="q"><label for="cut-cap">یا سقف تازه را بنویسید تا خودم پیشنهاد بدهم</label><input id="cut-cap" placeholder="مثلاً ۸۵۰ میلیون تومان"></div>
+<div class="card"><p><strong id="cut-sum">هنوز چیزی انتخاب نشده است.</strong></p><ul><li>طراح فقط قیمت قلم‌های تغییرکرده را دوباره می‌گیرد. حدود یک روز کاری.</li><li>مسیر حرکت و بقیهٔ طرح دست نمی‌خورد.</li><li>طرح و مبلغ فعلی نگه داشته می‌شود و می‌توانید به آن برگردید.</li></ul></div>
+<div class="acts"><button class="btn main" type="button" id="cut-ok" disabled>با این تغییرها دوباره حساب کن</button><button class="btn" type="button" data-go="decision-4">منصرف شدم؛ برگرد به مبلغ</button></div>
+</section>
+
+<section class="view wait" id="expert" data-name="منتظر طراح: بررسی فنی">
+<span class="state before">منتظر طراح</span><span class="state ok after">آماده است</span>
+<h1 class="before">طراح دارد بررسی فنی نهایی را انجام می‌دهد</h1><h1 class="after">بررسی فنی تمام شد</h1>
+<div class="card before"><p>پیش از تحویل، طراح ساخت‌پذیری، ایمنی و ضوابط سالن را بررسی و تأیید می‌کند. این تأیید با شما نیست.</p>
+<dl class="who"><dt>چه کسی</dt><dd>مهندس نمونه، طراح</dd><dt>از کی</dt><dd>امروز، ساعت ۱۰:۲۰</dd><dt>معمولاً چقدر</dt><dd>یک روز کاری</dd></dl>
+<p><strong>کاری از شما لازم نیست.</strong> وقتی تمام شد خبر می‌دهم.</p>
+<p class="sub">در این نمونه، انتظار چند ثانیه است.</p></div>
+<div class="card after"><p>طراح طرح را با دو شرط قابل ساخت دانست.</p><a class="btn main" href="#ready">دیدن نتیجه</a></div>
+<button class="change" type="button" data-go="change">یا بنویسید چه چیزی را عوض کنم</button>
+</section>
+
+<section class="view look2" id="ready" data-name="آماده است">
+<span class="state ok">آماده است</span>
+<h1>طرح غرفهٔ شما آماده است</h1>
+<svg class="pic" viewBox="0 0 200 90" role="img" aria-label="تصویر نمونهٔ غرفهٔ نهایی" style="border:1px solid var(--line);border-radius:12px"><rect width="200" height="90" fill="var(--b)"/><path d="M20 75V30l40-12 40 12v45z" fill="var(--a)"/><rect x="115" y="40" width="65" height="35" fill="#fff" stroke="var(--a)"/><rect y="75" width="200" height="15" fill="#cfcabd"/></svg>
+<div class="card"><h2>هزینه</h2><p class="money"><span id="r-total">۷۴۰</span> میلیون تومان <span class="unit">بدون دستمزد</span></p><p class="labor">دستمزد ساخت و نصب جداگانه محاسبه و اعلام می‌شود.</p><p class="sub">مبلغی که شما تأیید کردید. ۱۴ از ۱۷ قیمت پیش‌فاکتور دارد؛ ۳ قیمت تخمینی می‌تواند تا ۲۵ میلیون تومان جابه‌جا کند.</p></div>
+<div class="card"><h2>پیش از ساخت، ۲ چیز باید روشن شود</h2><ul><li>مجوز پذیرایی سالن هنوز نرسیده است. <strong>پیگیری با طراح، جواب با سالن.</strong></li><li>ابعاد دقیق یخچال را نداریم. <strong>با شما.</strong></li></ul><p class="sub">طراح طرح را بررسی کرده و با همین دو شرط قابل ساخت می‌داند.</p></div>
+<div class="acts"><button class="btn main" type="button" disabled>دریافت بستهٔ غرفه‌ساز</button><button class="btn" type="button" data-go="change">تغییر می‌خواهم</button></div>
+<p class="sub">بسته شامل نقشه با اندازه، مدل سه‌بعدی و فهرست اقلام است. دریافت در این نمونه غیرفعال است.</p>
+<a class="btn" href="#home">برگشت به پروژه‌ها</a>
+</section>
+
+<section class="view" id="stuck" data-name="گیر کرده‌ام">
+<span class="state you">گیر کرده‌ام</span>
+<h1>سالن هنوز جواب نداده که چشیدن نمونه مجاز است یا نه</h1>
+<div class="card"><p>دو ایستگاه چشیدن به این جواب وابسته است. بدون آن نمی‌توانم چیدمان را قطعی کنم.</p>
+<dl class="who"><dt>جواب با</dt><dd>سالن (برگزارکنندهٔ نمایشگاه)</dd><dt>پیگیری با</dt><dd>مهندس نمونه، طراح</dd><dt>از کی</dt><dd>۳ روز پیش پرسیده شده</dd></dl></div>
+<fieldset class="q"><legend>چه کنم؟</legend>
+<label class="pick"><input type="radio" name="stuck" id="s-wait" checked><span>منتظر جواب سالن بمان. طراح پیگیری می‌کند.</span></label>
+<label class="pick"><input type="radio" name="stuck" id="s-yes"><span>خودم می‌دانم: چشیدن مجاز است.</span></label>
+<label class="pick"><input type="radio" name="stuck" id="s-no"><span>بدون چشیدن ادامه بده. نمونه فقط در ویترین نمایش داده شود.</span></label></fieldset>
+<p class="sub">اگر بدون چشیدن ادامه بدهم و بعداً مجوز برسد، فقط دو ایستگاه و برآورد آن‌ها دوباره ساخته می‌شود.</p>
+<div class="acts"><button class="btn main" type="button" id="s-ok">همین کار را بکن</button><a class="btn" href="#home">برگشت به پروژه‌ها</a></div>
+</section>
+
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 12px;cursor:pointer}
+.toast{background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 14px;margin-bottom:18px;display:none;gap:12px;align-items:center;justify-content:space-between}
+.toast.on{display:flex}.toast button{background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;font-weight:700}
+</style>
+<section class="view" id="change" data-name="تغییر متنی">
+<h1>چه چیزی را عوض کنم؟</h1>
+<p class="sub">با زبان خودتان بنویسید. لازم نیست فرم پر کنید.</p>
+<div class="q"><label for="c-text">خواستهٔ شما</label><textarea id="c-text" rows="3" placeholder="مثلاً: غرفه بازتر باشد و اتاق جلسه کوچک‌تر"></textarea></div>
+<div class="chips"><button class="chip" type="button" data-fill="غرفه بازتر باشد">غرفه بازتر باشد</button><button class="chip" type="button" data-fill="رنگ برند کمتر دیده شود">رنگ برند کمتر دیده شود</button><button class="chip" type="button" data-fill="یک اتاق جلسهٔ بسته اضافه کن">یک اتاق جلسهٔ بسته اضافه کن</button></div>
+<div class="card" id="c-effect" hidden><h2>اگر این را اعمال کنم</h2><ul><li>چیدمان، ظاهر و برآورد دوباره ساخته می‌شود. حدود ۱۵ دقیقه.</li><li>دستمزد ساخت و نصب هم دوباره، جداگانه محاسبه و اعلام می‌شود.</li><li>اگر مبلغ را تأیید کرده باشید، تأیید مبلغ باطل می‌شود و طراح قیمت قلم‌های تغییرکرده را دوباره می‌گیرد.</li><li>هدف، مخاطب و ابعادی که داده‌اید دست نمی‌خورد.</li><li>طرح فعلی نگه داشته می‌شود و می‌توانید به آن برگردید.</li><li>این تغییرِ ۱ از ۳ تغییرِ این پروژه است.</li></ul></div>
+<div class="acts"><button class="btn main" type="button" id="c-next">ببینم چه می‌شود</button><button class="btn" type="button" id="c-cancel">منصرف شدم</button></div>
+</section>
+</main>
+
+
+<script>
+const $ = (id) => document.getElementById(id);
+const views = [...document.querySelectorAll('.view')].map((v) => v.id);
+const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
+const WAIT_MS = 4000; // sample only: a wait that takes minutes or days in the product
+let previous = 'home';
+let current = 'home';
+let waitTimer = null;
+let saved = 0; // million toman cut from the budget in this session
+let freshToast = false; // a confirmation stays for the one view it leads to, then goes
+
+function show() {
+  const name = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
+  if (name !== current) previous = current;
+  current = name;
+  for (const id of views) $(id).classList.toggle('on', id === name);
+  if (freshToast) freshToast = false; else $('toast').classList.remove('on');
+  clearTimeout(waitTimer);
+  const view = $(name);
+  if (view.classList.contains('wait')) {
+    view.classList.remove('ready');
+    waitTimer = setTimeout(() => view.classList.add('ready'), WAIT_MS);
+  }
+  if (name === 'change') { $('c-effect').hidden = true; $('c-next').textContent = 'ببینم چه می‌شود'; }
+  if (name === 'decision-4' || name === 'ready') drawBudget();
+  window.scrollTo(0, 0);
+}
+const go = (name) => { if (location.hash === '#' + name) show(); else location.hash = name; };
+
+function toast(text, undo) {
+  $('toast-text').textContent = text;
+  $('toast').classList.add('on');
+  freshToast = true;
+  $('toast-undo').onclick = () => { $('toast').classList.remove('on'); undo(); };
+}
+
+function drawBudget() {
+  const total = 740 - saved; // amounts shown to the manager never include labour
+  $('b-total').textContent = fa(total);
+  $('r-total').textContent = fa(total);
+  $('b-l1').textContent = fa(580 - saved);
+  $('b-vs').textContent = `${fa(1000 - total)} میلیون تومان زیر سقف ۱ میلیاردی شما، پیش از دستمزد.`;
+  $('b-cutnote').hidden = saved === 0;
+  $('b-cutnote').textContent = `${fa(saved)} میلیون تومان کمتر از مبلغ قبلی (۷۴۰ میلیون)، با تغییرهایی که خواستید.`;
+}
+
+document.addEventListener('click', (event) => {
+  const target = event.target.closest('[data-go],[data-fill]');
+  if (!target) return;
+  if (target.dataset.fill) { $('c-text').value = target.dataset.fill; return; }
+  if (target.id === 'd3-ok') toast('ظاهر تأیید شد.', () => go('decision-3'));
+  if (target.id === 'd4-ok') toast('مبلغ تأیید شد.', () => go('decision-4'));
+  go(target.dataset.go);
+});
+// Decision 2: "you choose" records the agent's recommendation as the manager's delegated choice.
+$('d2-auto').addEventListener('click', () => { $('d2-a').checked = true; toast('«راه کوتاه» را انتخاب کردم.', () => go('decision-2')); });
+// Decision 3 has no pre-selected look: the confirm button wakes up only after a choice.
+document.querySelectorAll('input[name="look"]').forEach((radio) => radio.addEventListener('change', () => {
+  $('d3-ok').disabled = false;
+  $('d3-hint').hidden = true;
+}));
+// Budget cut: the sum of ticked items, or a new ceiling typed by the manager.
+function cutSum() {
+  const sum = [...document.querySelectorAll('#budget-cut input[type="checkbox"]')].filter((box) => box.checked).reduce((s, box) => s + Number(box.dataset.save), 0);
+  const cap = $('cut-cap').value.trim();
+  $('cut-ok').disabled = sum === 0 && cap === '';
+  $('cut-sum').textContent = sum ? `جمع کاهش حدود ${fa(sum)} میلیون تومان. مبلغ تازه حدود ${fa(740 - sum)} میلیون تومان، بدون دستمزد.` : cap ? 'با سقفی که نوشتید پیشنهاد کاهش می‌دهم.' : 'هنوز چیزی انتخاب نشده است.';
+  return sum;
+}
+$('budget-cut').addEventListener('input', cutSum);
+$('cut-ok').addEventListener('click', () => {
+  saved = cutSum() || 70; // a typed ceiling alone: the sample assumes a 70 million cut
+  toast('تغییرها ثبت شد. طراح قیمت قلم‌های تغییرکرده را دوباره می‌گیرد.', () => { saved = 0; go('decision-4'); });
+  go('price-wait');
+});
+// Stuck: every option ends the block; the sample then continues with the layout work.
+$('s-ok').addEventListener('click', () => {
+  if ($('s-wait').checked) { toast('منتظر می‌مانم. طراح پیگیری می‌کند.', () => go('stuck')); go('home'); return; }
+  toast('ثبت شد. کار را ادامه می‌دهم.', () => go('stuck'));
+  go('working-3');
+});
+// Change request: first press shows what will happen, second press applies it.
+$('c-next').addEventListener('click', () => {
+  if (!$('c-text').value.trim()) { $('c-text').focus(); return; }
+  if ($('c-effect').hidden) { $('c-effect').hidden = false; $('c-next').textContent = 'اعمال کن'; return; }
+  const back = previous;
+  // The work restarts from the stage the change belongs to, never from a later one.
+  const restart = /-1$/.test(back) ? 'working-1' : /-2$/.test(back) ? 'working-2' : 'working-3';
+  toast('تغییر ثبت شد. دارم دوباره می‌سازم.', () => go(back));
+  go(restart);
+});
+$('c-cancel').addEventListener('click', () => go(previous === 'change' ? 'home' : previous));
+addEventListener('hashchange', show);
+show();
+</script>
+</body>
+</html>
