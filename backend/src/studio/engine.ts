@@ -45,8 +45,8 @@ export function compactOutput(value: unknown, cap = 500): unknown {
     for (const [key, inner] of Object.entries(value)) {
       if (key === 'image' || key === 'coverage' || key === 'checklist' || key === 'documents' || key === 'model' || key === 'scene' || key === 'sceneJob' || key === 'programme' || key === 'catalogue') continue;
       if (key === 'takeoff' && inner && typeof inner === 'object') {
-        const t = inner as { total?: number; areaSqm?: number };
-        out.takeoff = { total: t.total, areaSqm: t.areaSqm };
+        const t = inner as { total?: number; areaSqm?: number; laborNote?: string };
+        out.takeoff = { total: t.total, areaSqm: t.areaSqm, ...(t.laborNote ? { laborNote: t.laborNote } : {}) };
         continue;
       }
       out[key] = compactOutput(inner, cap);
@@ -299,8 +299,9 @@ export class Engine {
         data = { ...generated, params, fixedByBrief: Object.keys(fromBrief.params), takeoff: priced, model: booth };
       } else if (phase.key === 'docs') {
         const result = this.spaceTakeoff(project);
-        const days = (id: string): number => result?.rows.find((r) => r.id === id)?.qty ?? 0;
-        data = { review: generated, takeoff: result, schedule: { fabricationPersonDays: days('L01'), installPersonDays: days('L02'), transportTrips: days('L03') } };
+        // Labour is in its own list; an estimate made before that change still has it among the priced rows.
+        const qty = (id: string): number => (result?.labor?.find((r) => r.id === id) ?? result?.rows.find((r) => r.id === id))?.qty ?? 0;
+        data = { review: generated, takeoff: result, schedule: { fabricationPersonDays: qty('L01'), installPersonDays: qty('L02'), transportTrips: qty('L03'), extraHosts: qty('L05') } };
         if (Array.isArray(generated.blockers) && generated.blockers.length) warnings.push(`بازبین ${generated.blockers.length} مانع ثبت کرده است`);
       } else if (phase.key === 'identity') {
         data = { ...generated, etudes: (generated.etudes as unknown[]).map((etude) => ({ ...(etude as object), image: null })) };

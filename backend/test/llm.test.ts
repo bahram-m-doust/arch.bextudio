@@ -134,6 +134,7 @@ test('earlier outputs are compacted: tables dropped, long text shortened', () =>
   const compact = compactOutput({ rationale: 'x'.repeat(900), takeoff: { total: 5, areaSqm: 2, rows: [1, 2, 3] }, coverage: { a: 1 }, etudes: [{ title: 't', image: { file: 'f' } }] }, 100) as any;
   assert.equal(compact.rationale.length, 101);
   assert.deepEqual(compact.takeoff, { total: 5, areaSqm: 2 });
+  assert.deepEqual((compactOutput({ takeoff: { total: 5, areaSqm: 2, labor: [], laborNote: 'یادداشت' } }) as any).takeoff, { total: 5, areaSqm: 2, laborNote: 'یادداشت' }, 'a later phase that quotes the total also sees what it leaves out');
   assert.equal(compact.coverage, undefined);
   assert.deepEqual(compact.etudes, [{ title: 't' }]);
 });

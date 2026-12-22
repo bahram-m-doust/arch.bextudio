@@ -1,6 +1,6 @@
 import { api, errorText } from '../api.js';
 import { alertBox, badge, field, h, mount, nextId, openDialog } from '../dom.js';
-import { formatDate, formatNumber } from '../helpers.js';
+import { formatDate, formatNumber, torobSearchUrl } from '../helpers.js';
 
 /**
  * Admin page: the dollar rate and every unit rate behind the estimates.
@@ -41,6 +41,12 @@ export async function pricingPage() {
     });
   }
 
+  /** A plain link for the admin to compare by eye; nothing is read back from the site. */
+  function torobLink(rate) {
+    const href = torobSearchUrl(rate.key);
+    return href ? h('div', { class: 'ds-caption' }, h('a', { href, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `جست‌وجوی ${rate.name} در ترب (برگهٔ تازه)` }, 'جست‌وجو در ترب')) : null;
+  }
+
   function draw() {
     const verified = data.rates.filter((r) => r.verified).length;
     const usd = data.usd;
@@ -59,7 +65,7 @@ export async function pricingPage() {
       h('div', { class: 'card' }, h('div', { class: 'table-wrap' }, h('table', {},
         h('thead', {}, h('tr', {}, ['قلم', 'واحد', 'نرخ (تومان)', 'وضعیت', 'منبع', 'تاریخ بررسی', ''].map((t, i) => h('th', { class: i === 2 ? 'end' : '' }, t)))),
         h('tbody', {}, data.rates.map((rate) => h('tr', {},
-          h('td', {}, h('strong', {}, rate.name)), h('td', {}, rate.unit), h('td', { class: 'end num' }, formatNumber(rate.rate)),
+          h('td', {}, h('strong', {}, rate.name), torobLink(rate)), h('td', {}, rate.unit), h('td', { class: 'end num' }, formatNumber(rate.rate)),
           h('td', {}, !rate.verified ? badge('نرخ نمونه', 'warn') : rate.stale ? badge('قدیمی', 'warn') : badge('بررسی‌شده', 'ok')),
           h('td', {}, rate.source || '—'), h('td', {}, rate.checkedAt ? formatDate(rate.checkedAt) : '—'),
           h('td', {}, h('div', { class: 'row-end' }, h('button', { class: 'btn outline small', type: 'button', onclick: () => editRate(rate) }, 'ثبت قیمت روز'),

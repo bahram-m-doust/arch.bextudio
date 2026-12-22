@@ -6,6 +6,10 @@
  * The formulas are a port of the V9 demo and are checked row by row against
  * 12 reference scenarios in test/takeoff.test.ts. Rates are the demo's sample
  * rates in toman; they are placeholders, not market prices.
+ *
+ * One deliberate difference from the demo: fabrication, installation and extra
+ * hosts are measured but not priced. They are in `labor`, not in `rows`, so
+ * they are in neither the total nor the base of the reserve.
  */
 
 export interface TakeoffParams {
@@ -25,6 +29,8 @@ export interface TakeoffParams {
 }
 
 export interface TakeoffRow { id: string; key: string; name: string; group: string; unit: string; net: number; qty: number; rate: number; amount: number }
+/** Work that is measured for the build schedule but priced separately, outside this estimate. */
+export interface LaborItem { id: string; key: string; name: string; unit: string; qty: number }
 export interface PriceBasis {
   /** When this estimate was priced. */
   pricedAt: string;
@@ -37,17 +43,25 @@ export interface PriceBasis {
   verifiedAmount: number;
   sampleAmount: number;
 }
-export interface TakeoffResult { params: TakeoffParams; rows: TakeoffRow[]; total: number; byGroup: Record<string, number>; areaSqm: number; powerDays: number; pricing: PriceBasis }
+export interface TakeoffResult {
+  params: TakeoffParams; rows: TakeoffRow[];
+  /** Absent on estimates made before labour was separated: their labour is priced in `rows`. */
+  labor?: LaborItem[];
+  /** Shown beside the amounts; present exactly when `labor` is. */
+  laborNote?: string;
+  total: number; byGroup: Record<string, number>; areaSqm: number; powerDays: number; pricing: PriceBasis;
+}
 export interface TakeoffPricing { usd: { toman: number; source: string; at: string } | null; rates: Record<string, { rate: number; source: string; checkedAt: string }>; maxAgeDays: number }
 
 export const round2 = (x: number): number => Math.round(x * 100) / 100;
+
+export const LABOR_NOTE = 'دستمزد ساخت و نصب جداگانه محاسبه و اعلام می‌شود';
 
 const MATERIALS: Record<string, [unit: string, rate: number]> = {
   floor: ['m2', 1480000], parquet: ['m2', 2180000], mdf16: ['m2', 1680000], mdf8: ['m2', 1130000], mdf3: ['m2', 650000],
   gold: ['m', 1180000], metal: ['m', 925000], wood: ['m2', 2260000], ply: ['m2', 2900000], solid: ['m2', 5600000],
   plexi: ['m2', 1920000], glass: ['m2', 2600000], led: ['m', 430000], lock: ['set', 6100000], screen: ['set', 16700000],
-  tasting: ['pcs', 12500000], fabrication: ['day', 3800000], install: ['day', 3500000], transport: ['trip', 5900000],
-  power: ['day', 4050000], hostExtra: ['person', 7500000],
+  tasting: ['pcs', 12500000], transport: ['trip', 5900000], power: ['day', 4050000],
 };
 
 const GEAR: Array<[key: string, rate: number, on: boolean, name: string]> = [
@@ -70,7 +84,7 @@ const NAMES: Record<string, string> = {
 const RATE_NAMES: Record<string, string> = {
   floor: 'کف‌سازی و سکو', parquet: 'پارکت', mdf16: 'MDF شانزده میلی‌متر', mdf8: 'MDF هشت میلی‌متر', mdf3: 'MDF سه میلی‌متر', gold: 'پروفیل و قاب طلایی', metal: 'پروفیل فلزی',
   wood: 'نمای چوب', ply: 'تختهٔ چندلا', solid: 'چوب توپر', plexi: 'پلکسی', glass: 'شیشه', led: 'نور خطی LED', lock: 'یراق و قفل', screen: 'زیرساخت ایستگاه ثبت',
-  tasting: 'ایستگاه تجربهٔ محصول', fabrication: 'دستمزد ساخت', install: 'دستمزد نصب', transport: 'حمل', power: 'برق و نور', hostExtra: 'میزبان اضافه',
+  tasting: 'ایستگاه تجربهٔ محصول', transport: 'حمل', power: 'برق و نور',
 };
 const UNITS: Record<string, string> = { m2: 'مترمربع', m: 'متر طول', set: 'بسته', day: 'نفرروز', trip: 'سرویس', unit: 'واحد', pct: 'درصد', pcs: 'عدد', person: 'نفر' };
 const groupOf = (id: string): string => (id.startsWith('L') ? 'اجرا و لجستیک' : id.startsWith('K') ? 'اقلام و محتوا' : id.startsWith('R') ? 'ذخیرهٔ برآورد' : 'پوسته و تجهیزات');
@@ -190,11 +204,13 @@ export function takeoff(p: TakeoffParams, pricing: TakeoffPricing | null = null)
   const area = rows.filter((r) => r.unit === m2).reduce((s, r) => s + r.net, 0);
   const ledLen = rows.filter((r) => r.key === 'led').reduce((s, r) => s + r.net, 0);
   const powerDays = Math.ceil((ledLen + w + d) / 15);
-  add('L01', 'fabrication', Math.ceil(area / 8));
-  add('L02', 'install', Math.ceil((w * d) / 6));
+  const labor: LaborItem[] = [];
+  const measure = (id: string, key: string, unit: string, qty: number): void => { labor.push({ id, key, name: NAMES[`${id}:${key}`] ?? key, unit: UNITS[unit] ?? unit, qty }); };
+  measure('L01', 'fabrication', 'day', Math.ceil(area / 8));
+  measure('L02', 'install', 'day', Math.ceil((w * d) / 6));
   add('L03', 'transport', 2 * Math.ceil((w * d) / 60));
   add('L04', 'power', powerDays);
-  if (p.extra_hosts) add('L05', 'hostExtra', p.extra_hosts);
+  if (p.extra_hosts) measure('L05', 'hostExtra', 'person', p.extra_hosts);
 
   GEAR.forEach(([key, sample, on, name], i) => {
     const rate = rateOf(key, sample);
@@ -225,5 +241,5 @@ export function takeoff(p: TakeoffParams, pricing: TakeoffPricing | null = null)
     basis.usd = { ...pricing.usd, ageDays: age(pricing.usd.at) };
     basis.totalUsd = Math.round(total / pricing.usd.toman);
   }
-  return { params: p, rows, total, byGroup, areaSqm, powerDays, pricing: basis };
+  return { params: p, rows, labor, laborNote: LABOR_NOTE, total, byGroup, areaSqm, powerDays, pricing: basis };
 }
