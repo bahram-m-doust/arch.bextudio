@@ -38,12 +38,16 @@ export interface Project {
   brief: string; answers: string; metrics: string;
   createdBy: string; createdAt: string; updatedAt: string;
 }
+/** A gate decision as it stood before the next one replaced it. */
+export type EarlierDecision = Pick<PhaseOutput, 'status' | 'decidedBy' | 'decidedAt' | 'decisionNote'>;
 export interface PhaseOutput {
   id: string; projectId: string; phase: string;
   status: 'done' | 'approved' | 'rejected';
   inputHash: string; data: unknown; warnings: string[];
   model: string; createdAt: string; createdBy: string;
   decidedBy: string | null; decidedAt: string | null; decisionNote: string;
+  /** Earlier decisions on this same output, oldest first, so the last one can be undone. */
+  previousDecisions?: EarlierDecision[];
 }
 export type BlockerOwner = 'manager' | 'designer' | 'brand_admin' | 'venue';
 /** What was done about one blocker of a review output. A blocker without a record is open. */

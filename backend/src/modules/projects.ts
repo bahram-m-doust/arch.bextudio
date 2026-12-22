@@ -223,11 +223,24 @@ export function registerProjects(router: Router, db: Db, config: AppConfig, engi
   router.post(`${P}/projects/:id/phases/:phase/decision`, { auth: DECIDE_ROLES }, (ctx) => {
     const user = currentUser(ctx);
     const project = find(ctx.params.id ?? '', user);
-    const body = validate<{ approve: boolean; note?: string }>(ctx.body, { approve: { type: 'boolean', required: true }, note: { type: 'string', max: 2000 } });
-    engine.decide(project, ctx.params.phase ?? '', body.approve, body.note ?? '', user);
+    const body = validate<{ approve: boolean; note?: string; confirm?: boolean }>(ctx.body, { approve: { type: 'boolean', required: true }, note: { type: 'string', max: 2000 }, confirm: { type: 'boolean' } });
+    engine.decide(project, ctx.params.phase ?? '', { approve: body.approve, note: body.note ?? '', confirm: body.confirm === true }, user);
     project.updatedAt = new Date().toISOString();
     db.save();
     ctx.status(200, body.approve ? 'Approved' : 'Rejected');
+    return detail(project);
+  });
+
+  // What rejecting this output, or changing its decision, would make stale. Read before the question is asked.
+  router.get(`${P}/projects/:id/phases/:phase/decision/impact`, { auth: DECIDE_ROLES }, (ctx) => engine.decisionImpact(find(ctx.params.id ?? '', currentUser(ctx)), ctx.params.phase ?? ''));
+
+  router.post(`${P}/projects/:id/phases/:phase/decision/undo`, { auth: DECIDE_ROLES }, (ctx) => {
+    const user = currentUser(ctx);
+    const project = find(ctx.params.id ?? '', user);
+    engine.undoDecision(project, ctx.params.phase ?? '', user);
+    project.updatedAt = new Date().toISOString();
+    db.save();
+    ctx.status(200, 'Decision undone');
     return detail(project);
   });
 }
