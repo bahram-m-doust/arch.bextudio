@@ -106,3 +106,28 @@ export const KEY_LABELS = {
   sampling: 'پذیرایی', registration: 'ثبت‌نام', vip_count: 'اتاق جلسه', taste_stations: 'ایستگاه تجربه', extra_hosts: 'میزبان اضافه', kit_cost: 'هزینهٔ بسته', waste_pct: 'درصد پرت', reserve_pct: 'درصد ذخیره',
 };
 export const VALUE_LABELS = { pre: 'پیش از بازدید', during: 'حین بازدید', post: 'پس از بازدید', physical: 'فیزیکی', digital: 'دیجیتال', phygital: 'فیجیتال', respected: 'رعایت شده', at_risk: 'در خطر', export: 'تجاری', consumer: 'مصرف‌کننده', original: 'اصلی', story: 'روایی', forum: 'میدانی' };
+
+/**
+ * Which idea the council's free text recommends: its index, or -1 when the text does not say so clearly.
+ * A text that opens with one idea's name as a label ("name: why") recommends that idea, whatever else it compares.
+ * Otherwise exactly one idea may be named.
+ */
+export function recommendedIdea(ideas, recommended) {
+  const text = String(recommended ?? '').trim();
+  const names = ideas.map((idea) => String(idea?.title ?? '').split('؛')[0].trim());
+  const escaped = (name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const label = names.map((name, i) => (name && new RegExp(`^[«"'\\s]*${escaped(name)}[»"'\\s]*(?:[:؛–—]|\\s-\\s|\\.?$)`, 'u').test(text) ? i : -1)).filter((i) => i >= 0);
+  if (label.length === 1) return label[0];
+  // Longest name first, and whole words only: a name inside a longer name or word is not a mention.
+  let rest = text;
+  const found = [];
+  for (const i of names.map((_, index) => index).sort((a, b) => names[b].length - names[a].length)) {
+    if (!names[i]) continue;
+    const mention = new RegExp(`(?<![\\p{L}\\p{N}])${escaped(names[i])}(?![\\p{L}\\p{N}\\u200c])`, 'gu');
+    if (!mention.test(rest)) continue;
+    found.push(i);
+    if (names.filter((name) => name === names[i]).length > 1) return -1;
+    rest = rest.replace(mention, ' ');
+  }
+  return found.length === 1 ? found[0] : -1;
+}
