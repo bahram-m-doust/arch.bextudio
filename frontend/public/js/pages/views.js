@@ -24,10 +24,10 @@ function intake(data) {
   return h('div', { class: 'stack' },
     h('div', { class: 'tiles' },
       h('div', { class: `tile ${data.ready ? 'good' : 'attention'}` }, h('div', { class: 'mini-label' }, 'آمادگی شروع'), h('div', { class: 'big' }, data.ready ? 'آماده است' : 'کامل نیست'), h('div', { class: 'ds-caption' }, data.ready ? 'می‌توانید مرحلهٔ بریف را اجرا کنید' : 'موارد زیر را کامل کنید')),
-      h('div', { class: `tile ${k.documents && usage <= 1 ? '' : 'attention'}` }, h('div', { class: 'mini-label' }, 'دانش برند'), h('div', { class: 'big' }, `${formatNumber(k.documents ?? 0)} سند`), bar(usage, usage > 0.9 ? 'warn' : ''), h('div', { class: 'ds-caption' }, usage > 1 ? 'با بزرگ‌ترین Skill از سقف متن مدل بیشتر است' : `با بزرگ‌ترین Skill، ${formatNumber(Math.round(usage * 100))}٪ از سقف متن مدل`)),
+      h('div', { class: `tile ${k.documents && usage <= 1 ? '' : 'attention'}` }, h('div', { class: 'mini-label' }, 'دانش برند'), h('div', { class: 'big' }, `${formatNumber(k.documents ?? 0)} سند`), !k.contextLimit ? null : [bar(usage, usage > 0.9 ? 'warn' : ''), h('div', { class: 'ds-caption' }, usage > 1 ? 'با بزرگ‌ترین Skill از سقف متن مدل بیشتر است' : `با بزرگ‌ترین Skill، ${formatNumber(Math.round(usage * 100))}٪ از سقف متن مدل`)]),
       h('div', { class: `tile ${b.missingRequired?.length ? 'attention' : ''}` }, h('div', { class: 'mini-label' }, 'فرم بریف'), h('div', { class: 'big' }, `${formatNumber(b.filled ?? 0)} از ${formatNumber(b.total ?? 0)}`), bar(b.total ? b.filled / b.total : 0), h('div', { class: 'ds-caption' }, b.missingRequired?.length ? `${formatNumber(b.missingRequired.length)} مورد ضروری خالی` : 'موارد ضروری کامل است'))),
     b.missingRequired?.length ? section('موارد ضروری خالی در فرم بریف', h('div', { class: 'chips' }, b.missingRequired.map((m) => h('span', { class: 'badge warn' }, m)))) : null,
-    h('details', { class: 'fold' }, h('summary', {}, `سندهای دانش برند که هر Skill کامل می‌خواند (${formatNumber((data.documents ?? []).length)})`),
+    !data.documents ? null : h('details', { class: 'fold' }, h('summary', {}, `سندهای دانش برند که هر Skill کامل می‌خواند (${formatNumber((data.documents ?? []).length)})`),
       h('div', { class: 'table-wrap' }, h('table', {}, h('thead', {}, h('tr', {}, ['شناسه', 'سند', 'نوع', 'نویسه'].map((t, i) => h('th', { class: i === 3 ? 'end' : '' }, t)))),
         h('tbody', {}, (data.documents ?? []).map((d) => h('tr', {}, h('td', { class: 'ds-mono' }, d.ref), h('td', { class: 'ltr' }, String(d.title).split('/').pop()), h('td', {}, d.kind), h('td', { class: 'end num' }, formatNumber(d.chars)))))))));
 }
@@ -49,7 +49,7 @@ function experience(data) {
   return h('div', { class: 'stack' },
     section('مخاطبان', h('div', { class: 'cards-3' }, (data.audiences ?? []).map((a) => h('div', { class: 'tile' }, h('strong', {}, text(a.name)), h('p', {}, text(a.need)))))),
     section('سفر مخاطب',
-      h('div', { class: 'row' }, ['physical', 'digital', 'phygital'].map((l) => h('span', { class: `badge layer-${l}` }, VALUE_LABELS[l])), missing.length ? badge(`کمبود: ${missing.join('، ')}`, 'warn') : badge('هر سه زمان و سه لایه پوشش داده شده', 'ok')),
+      h('div', { class: 'row' }, ['physical', 'digital', 'phygital'].map((l) => h('span', { class: `badge layer-${l}` }, VALUE_LABELS[l])), missing.length ? badge(`کمبود: ${missing.join('، ')}`, 'warn') : !data.coverage ? null : badge('هر سه زمان و سه لایه پوشش داده شده', 'ok')),
       h('div', { class: 'cols-3' }, STAGES.map(([key, label]) => {
         const steps = (data.journey ?? []).filter((s) => s.stage === key);
         return h('div', { class: 'panel' }, h('div', { class: 'panel-head' }, h('strong', {}, label)),
@@ -83,7 +83,7 @@ const NEED_FA = { floor: 'سطح کف', surface: 'سطح نمایش یا دیو�
 function items(data, ctx) {
   const programme = data.programme ?? [];
   const families = [...new Set(programme.map((i) => i.family))];
-  const canDraw = ctx.canRun && ctx.imageModel;
+  const canDraw = ctx.canRun && ctx.images;
   const etude = h('select', { class: 'select', 'aria-label': 'ظاهر اقلام از کدام اتود گرفته شود' }, h('option', { value: '' }, ctx.etudes.length ? 'بدون اتود' : 'هنوز اتودی ساخته نشده'), ctx.etudes.map((name, i) => h('option', { value: String(i) }, `اتود ${formatNumber(i + 1)}: ${name}`)));
   const row = (item) => {
     const [label, tone] = DECISION[item.decision] ?? DECISION.hold;
@@ -119,28 +119,33 @@ function items(data, ctx) {
       h('div', { class: 'tile' }, h('div', { class: 'mini-label' }, 'اقلام هویتی برای طراحی'), h('div', { class: 'big' }, `${formatNumber((data.identityItems ?? []).length)} قلم`), h('div', { class: 'ds-caption' }, 'هدیه، یونیفرم، کارت، ظرف و مانند آن'))),
     section('آنچه چیدمان باید برایش جا بگذارد', h('div', { class: 'stack-sm' }, Object.keys(NEED_FA).filter((n) => (data.spaceNeeds?.[n] ?? []).length).map((n) => h('div', { class: 'row' }, h('span', { class: 'badge' }, `${NEED_FA[n]} · ${formatNumber(data.spaceNeeds[n].length)}`), h('span', { class: 'ds-caption grow' }, data.spaceNeeds[n].join('، ')))))),
     section('سهم هر مالک از اقلام لازم', h('div', { class: 'chips' }, Object.entries(data.byOwner ?? {}).sort((a, b) => b[1] - a[1]).map(([o, n]) => h('span', { class: 'chip' }, `${OWNER_FA[o] ?? o}: ${formatNumber(n)}`)))),
-    (data.identityItems ?? []).length ? h('div', { class: 'tile' }, h('div', { class: 'mini-label' }, 'تصویر اقلام هویتی'), !ctx.imageModel ? h('p', { class: 'ds-caption' }, 'تولید تصویر خاموش است؛ OPENROUTER_IMAGE_MODEL را در فایل env سرور تنظیم کنید.') : h('div', { class: 'row' }, h('span', { class: 'ds-caption' }, 'ظاهر از:'), h('div', { class: 'grow' }, etude))) : null,
+    ctx.canRun && (data.identityItems ?? []).length ? h('div', { class: 'tile' }, h('div', { class: 'mini-label' }, 'تصویر اقلام هویتی'), !ctx.images ? h('p', { class: 'ds-caption' }, 'تولید تصویر خاموش است؛ OPENROUTER_IMAGE_MODEL را در فایل env سرور تنظیم کنید.') : h('div', { class: 'row' }, h('span', { class: 'ds-caption' }, 'ظاهر از:'), h('div', { class: 'grow' }, etude))) : null,
     families.map((family) => {
       const list = programme.filter((i) => i.family === family).sort((a, b) => ['include', 'hold', 'exclude'].indexOf(a.decision) - ['include', 'hold', 'exclude'].indexOf(b.decision));
       const included = list.filter((i) => i.decision === 'include').length;
       return h('details', { class: 'fold', open: included > 0 ? '' : null }, h('summary', {}, `${list[0].family_fa} · ${formatNumber(included)} از ${formatNumber(list.length)} لازم`), h('div', { class: 'panel-body' }, list.map(row)));
     }),
-    h('p', { class: 'ds-caption' }, `فهرست مرجع نسخهٔ ${data.catalogue?.version ?? ''}. ${(data.catalogue?.limits ?? [])[0] ? 'هیچ استاندارد بین‌المللی فهرست اجباری اقلام غرفه ندارد؛ این فهرست جمع‌بندی استودیو از منابع و تجربهٔ خودش است.' : ''}`));
+    !data.catalogue ? null : h('p', { class: 'ds-caption' }, `فهرست مرجع نسخهٔ ${data.catalogue?.version ?? ''}. ${(data.catalogue?.limits ?? [])[0] ? 'هیچ استاندارد بین‌المللی فهرست اجباری اقلام غرفه ندارد؛ این فهرست جمع‌بندی استودیو از منابع و تجربهٔ خودش است.' : ''}`));
 }
 
+const priceCounts = (p) => ({ verified: p.verified?.length ?? p.verifiedCount, sample: p.sample?.length ?? p.sampleCount });
 function priceBasis(t) {
   const p = t.pricing;
   if (!p) return h('p', { class: 'ds-caption' }, 'این برآورد پیش از ثبت منبع قیمت‌ها ساخته شده است؛ برای دیدن منبع و معادل دلاری، فاز را دوباره اجرا کنید.');
+  // A client gets how many prices are checked, not the prices.
+  const verified = p.verified ?? [];
+  const sample = p.sample ?? [];
+  const { verified: verifiedCount, sample: sampleCount } = priceCounts(p);
   const share = t.total ? p.verifiedAmount / t.total : 0;
   return h('div', { class: 'stack-sm' },
     h('div', { class: 'tiles' },
       h('div', { class: `tile ${p.usd ? '' : 'attention'}` }, h('div', { class: 'mini-label' }, 'معادل دلاری'), h('div', { class: 'big num' }, p.totalUsd !== null ? `${formatNumber(p.totalUsd)} دلار` : 'محاسبه نشد'),
         h('div', { class: 'ds-caption' }, p.usd ? `هر دلار ${formatNumber(p.usd.toman)} تومان · منبع: ${p.usd.source} · ${formatDate(p.usd.at)}` : 'نرخ دلار ثبت نشده است.'), p.totalUsd !== null ? laborNote(t) : null),
-      h('div', { class: `tile ${p.sample.length ? 'attention' : 'good'}` }, h('div', { class: 'mini-label' }, 'پشتوانهٔ قیمت‌ها'), h('div', { class: 'big' }, `${formatNumber(p.verified.length)} نرخ بررسی‌شده، ${formatNumber(p.sample.length)} نرخ نمونه`), bar(share, share < 0.5 ? 'warn' : ''),
-        h('div', { class: 'ds-caption' }, `${formatNumber(Math.round(share * 100))}٪ مبلغ برآورد روی نرخ بررسی‌شده است · قیمت‌گذاری در ${formatDate(p.pricedAt)}`))),
-    p.sample.length ? h('p', { class: 'ds-caption' }, `نرخ نمونه یعنی از نسخهٔ نمایشی آمده و با بازار سنجیده نشده است: ${p.sample.map((s) => s.name).join('، ')}.`) : null,
-    p.verified.length ? h('details', { class: 'fold' }, h('summary', {}, `منبع و تاریخ نرخ‌های بررسی‌شده (${formatNumber(p.verified.length)})`), h('div', { class: 'table-wrap' }, h('table', {}, h('thead', {}, h('tr', {}, ['قلم', 'نرخ (تومان)', 'منبع', 'تاریخ بررسی'].map((x, i) => h('th', { class: i === 1 ? 'end' : '' }, x)))),
-      h('tbody', {}, p.verified.map((v) => h('tr', {}, h('td', {}, v.name), h('td', { class: 'end num' }, formatNumber(v.rate)), h('td', {}, v.source), h('td', {}, formatDate(v.checkedAt), v.stale ? ' · قدیمی' : ''))))))) : null);
+      h('div', { class: `tile ${sampleCount ? 'attention' : 'good'}` }, h('div', { class: 'mini-label' }, 'پشتوانهٔ قیمت‌ها'), h('div', { class: 'big' }, `${formatNumber(verifiedCount)} نرخ بررسی‌شده، ${formatNumber(sampleCount)} نرخ نمونه`), p.verified ? bar(share, share < 0.5 ? 'warn' : '') : null,
+        h('div', { class: 'ds-caption' }, `${p.verified ? `${formatNumber(Math.round(share * 100))}٪ مبلغ برآورد روی نرخ بررسی‌شده است · ` : ''}قیمت‌گذاری در ${formatDate(p.pricedAt)}`))),
+    sample.length ? h('p', { class: 'ds-caption' }, `نرخ نمونه یعنی از نسخهٔ نمایشی آمده و با بازار سنجیده نشده است: ${sample.map((s) => s.name).join('، ')}.`) : null,
+    verified.length ? h('details', { class: 'fold' }, h('summary', {}, `منبع و تاریخ نرخ‌های بررسی‌شده (${formatNumber(verified.length)})`), h('div', { class: 'table-wrap' }, h('table', {}, h('thead', {}, h('tr', {}, ['قلم', 'نرخ (تومان)', 'منبع', 'تاریخ بررسی'].map((x, i) => h('th', { class: i === 1 ? 'end' : '' }, x)))),
+      h('tbody', {}, verified.map((v) => h('tr', {}, h('td', {}, v.name), h('td', { class: 'end num' }, formatNumber(v.rate)), h('td', {}, v.source), h('td', {}, formatDate(v.checkedAt), v.stale ? ' · قدیمی' : ''))))))) : null);
 }
 
 function space(data, ctx) {
@@ -153,7 +158,7 @@ function space(data, ctx) {
     h('div', { class: 'tiles' },
       h('div', { class: 'tile' }, h('div', { class: 'mini-label' }, 'ابعاد'), h('div', { class: 'big' }, `${formatNumber(p.width)} × ${formatNumber(p.depth)} متر`), h('div', { class: 'ds-caption' }, `ارتفاع ${formatNumber(p.height)} متر · ${POSITION[p.facades] ?? ''}`)),
       h('div', { class: 'tile' }, h('div', { class: 'mini-label' }, 'مساحت'), h('div', { class: 'big' }, `${formatNumber(Math.round(p.width * p.depth))} مترمربع`), h('div', { class: 'ds-caption' }, `هدف: ${VALUE_LABELS[p.objective] ?? ''}`)),
-      t ? h('div', { class: 'tile' }, h('div', { class: 'mini-label' }, 'برآورد اولیه'), h('div', { class: 'big' }, `${formatNumber(Math.round(t.total / 1e6))} میلیون تومان`), h('div', { class: 'ds-caption' }, t.pricing ? `${formatNumber(t.pricing.verified.length)} نرخ بررسی‌شده، ${formatNumber(t.pricing.sample.length)} نرخ نمونه` : 'با نرخ‌های نمونه، نه قیمت بازار'), laborNote(t)) : null),
+      t ? h('div', { class: 'tile' }, h('div', { class: 'mini-label' }, 'برآورد اولیه'), h('div', { class: 'big' }, `${formatNumber(Math.round(t.total / 1e6))} میلیون تومان`), h('div', { class: 'ds-caption' }, t.pricing ? `${formatNumber(priceCounts(t.pricing).verified)} نرخ بررسی‌شده، ${formatNumber(priceCounts(t.pricing).sample)} نرخ نمونه` : 'با نرخ‌های نمونه، نه قیمت بازار'), laborNote(t)) : null),
     data.fixedByBrief?.length ? h('p', { class: 'ds-caption' }, 'ابعاد، موقعیت و تجهیزات از فرم بریف آمده‌اند و مدل آن‌ها را تغییر نمی‌دهد.') : null,
     section('منطق چیدمان', h('p', { class: 'lead' }, text(data.rationale))),
     section('زون‌ها', h('div', { class: 'stack-sm' }, zones.map((z) => h('div', { class: 'touchpoint' }, h('div', { class: 'row' }, h('strong', { class: 'grow' }, text(z.name)), h('span', { class: 'num' }, `${formatNumber(Number(z.area_sqm))} مترمربع`)), bar(zoneTotal ? Number(z.area_sqm) / zoneTotal : 0), h('p', { class: 'ds-caption' }, text(z.purpose)))))),
@@ -166,9 +171,9 @@ function space(data, ctx) {
 }
 
 function identity(data, ctx) {
-  const canDraw = ctx.canRun && ctx.imageModel;
+  const canDraw = ctx.canRun && ctx.images;
   return h('div', { class: 'stack' },
-    !ctx.imageModel ? alertBox('تولید تصویر خاموش است. برای دیدن تصویر اتودها، OPENROUTER_IMAGE_MODEL را در فایل env سرور تنظیم کنید.', 'info') : null,
+    ctx.canRun && !ctx.images ? alertBox('تولید تصویر خاموش است. برای دیدن تصویر اتودها، OPENROUTER_IMAGE_MODEL را در فایل env سرور تنظیم کنید.', 'info') : null,
     h('div', { class: 'cards-3' }, (data.etudes ?? []).map((etude, index) => {
       const frame = h('div', { class: 'etude-image' }, etude.image ? 'در حال بارگذاری تصویر…' : 'هنوز تصویری ساخته نشده');
       if (etude.image?.file) {
@@ -185,7 +190,7 @@ function identity(data, ctx) {
       return h('div', { class: 'panel' }, frame,
         h('div', { class: 'panel-head' }, h('strong', { class: 'ds-h3' }, text(etude.title)), button),
         h('div', { class: 'panel-body' }, message, mini('حال‌وهوا', etude.mood), mini('متریال', etude.materials), mini('رنگ', etude.colors), mini('نور', etude.lighting),
-          h('details', {}, h('summary', { class: 'ds-caption' }, 'پرامپت تصویر'), h('p', { class: 'ltr ds-caption' }, text(etude.image_prompt)))));
+          !etude.image_prompt ? null : h('details', {}, h('summary', { class: 'ds-caption' }, 'پرامپت تصویر'), h('p', { class: 'ltr ds-caption' }, text(etude.image_prompt)))));
     })),
     section('کنترل قواعد هویت بصری', h('div', { class: 'stack-sm' }, (data.rules_checked ?? []).map((r) => h('div', { class: 'touchpoint' },
       h('div', { class: 'row' }, h('strong', { class: 'grow' }, text(r.rule)), badge(VALUE_LABELS[r.status] ?? text(r.status), r.status === 'respected' ? 'ok' : 'warn')), r.note ? h('p', { class: 'ds-caption' }, r.note) : null, refs(r.brand_refs))))));

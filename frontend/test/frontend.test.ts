@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
 // @ts-ignore plain JavaScript module shared with the browser
-import { BLOCKER_OWNERS, buildListQuery, canUndoDecision, decodeJwt, isJwtExpired, laborNoteOf, matchRoute, phaseStatusOf, safeRedirectPath, torobSearchUrl } from '../public/js/helpers.js';
+import { BLOCKER_OWNERS, buildListQuery, canUndoDecision, decodeJwt, hasDecision, isJwtExpired, laborNoteOf, matchRoute, phaseStatusOf, safeRedirectPath, torobSearchUrl } from '../public/js/helpers.js';
 import { createFrontend, loadPublicConfig, parseEnvFile } from '../server.ts';
 import { BLOCKER_OWNERS as API_BLOCKER_OWNERS } from '../../backend/src/studio/blockers.ts';
 import { RATE_CATALOG } from '../../backend/src/studio/takeoff.ts';
@@ -124,4 +124,8 @@ test('at most one idea is marked as the council\'s recommendation, and none when
   assert.equal(pick('مسیر: خوب', [{ title: 'مسیر' }, { title: 'مسیر' }]), -1, 'two ideas with one name');
   assert.equal(pick('طرح (الف) بهتر است', [{ title: 'طرح (الف)' }, { title: 'طرح (ب)' }]), 0);
   assert.equal(pick('پیشنهاد', [{}, { title: '' }] as never), -1);
+});
+
+test('whether a phase has a decision is known with and without the gate number', () => {
+  assert.deepEqual([{ gate: 3 }, { gate: null }, { decision: true }, { decision: false }].map(hasDecision), [true, false, true, false]);
 });

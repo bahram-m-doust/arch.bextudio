@@ -1,7 +1,7 @@
 import { api, ApiError, errorText } from '../api.js';
 import { alertBox, badge, field, h, mount, nextId, openDialog } from '../dom.js';
 import { renderPhase } from './views.js';
-import { canUndoDecision, formatDate, formatNumber, openBlockersText, phaseStatusOf } from '../helpers.js';
+import { canUndoDecision, formatDate, formatNumber, hasDecision, openBlockersText, phaseStatusOf } from '../helpers.js';
 import { listView } from './list.js';
 
 const RUN_ROLES = ['admin', 'brand_admin', 'designer'];
@@ -70,8 +70,10 @@ export async function projectPage({ params, state, link }) {
   const system = state.system ?? (await api.get('/system')).data;
   const canRun = RUN_ROLES.includes(state.user.role);
   const canDecide = DECIDE_ROLES.includes(state.user.role);
+  // A client's answer has no phase numbers, no gate numbers and no studio notes, so those lines are not drawn.
+  const forClient = state.user.role === 'client';
   const briefIncomplete = () => project.briefCompleteness.missingRequired.length > 0;
-  const firstOpen = () => (project.phases.find((p) => p.status === 'ready' || p.status === 'stale' || p.status === 'rejected') ?? project.phases.find((p) => p.status === 'done' && p.gate !== null) ?? project.phases[0]).key;
+  const firstOpen = () => (project.phases.find((p) => p.status === 'ready' || p.status === 'stale' || p.status === 'rejected') ?? project.phases.find((p) => p.status === 'done' && hasDecision(p)) ?? project.phases[0]).key;
   // "form" is the brief tab; the rest are phase keys.
   let selected = canRun && briefIncomplete() ? 'form' : firstOpen();
   let busy = false;
@@ -193,7 +195,7 @@ export async function projectPage({ params, state, link }) {
         busy ? 'در حال اجرا…' : out ? 'اجرای دوباره' : 'اجرا'));
     }
     let gate = null;
-    if (phase.gate !== null && out && (phase.status === 'done' || phase.status === 'approved' || phase.status === 'rejected')) {
+    if (hasDecision(phase) && out && (phase.status === 'done' || phase.status === 'approved' || phase.status === 'rejected')) {
       const decided = phase.status !== 'done';
       const note = h('input', { class: 'input', id: nextId(), disabled: busy, placeholder: 'یادداشت تصمیم (اختیاری)', 'aria-label': 'یادداشت تصمیم' });
       const send = (body) => act(() => api.post(`/projects/${project.id}/phases/${phase.key}/decision`, body), () => {
@@ -205,30 +207,30 @@ export async function projectPage({ params, state, link }) {
         if (reason) await send({ approve, note: reason, ...(decided ? { confirm: true } : {}) });
       };
       gate = h('div', { class: `tile ${phase.status === 'approved' && !gateBlocked ? 'good' : 'attention'}` },
-        h('div', { class: 'row' }, h('strong', { class: 'grow' }, `گیت ${formatNumber(phase.gate)}: ${phase.status === 'approved' ? 'تأیید شده' : phase.status === 'rejected' ? 'رد شده' : 'منتظر تأیید انسان'}${gateBlocked ? `، با ${openBlockersText(openBlockers)}` : ''}`), decided && out.decidedAt ? h('span', { class: 'ds-caption' }, formatDate(out.decidedAt)) : null),
+        h('div', { class: 'row' }, h('strong', { class: 'grow' }, `${phase.gate ? `گیت ${formatNumber(phase.gate)}` : 'تصمیم'}: ${phase.status === 'approved' ? 'تأیید شده' : phase.status === 'rejected' ? 'رد شده' : forClient ? 'منتظر تصمیم' : 'منتظر تأیید انسان'}${gateBlocked ? `، با ${openBlockersText(openBlockers)}` : ''}`), decided && out.decidedAt ? h('span', { class: 'ds-caption' }, formatDate(out.decidedAt)) : null),
         decided && out.decisionNote ? h('p', {}, out.decisionNote) : null,
         canDecide ? h('div', { class: 'row' }, decided ? null : note,
           phase.status === 'approved' ? null : h('button', { class: 'btn', type: 'button', disabled: busy || gateBlocked, onclick: () => (decided ? ask(true) : send({ approve: true, note: note.value })) }, 'تأیید'),
           phase.status === 'rejected' ? null : h('button', { class: 'btn outline', type: 'button', disabled: busy, onclick: () => ask(false) }, 'رد…'),
           canUndoDecision(phase, project.phases, state.user.id) ? h('button', { class: 'btn ghost', type: 'button', disabled: busy, onclick: () => act(() => api.post(`/projects/${project.id}/phases/${phase.key}/decision/undo`)) }, 'برگرداندن این تصمیم') : null)
           : h('p', { class: 'ds-caption' }, 'تأیید این گیت با کارفرما یا ادمین برند است.'),
-        gateBlocked ? h('p', { class: 'ds-caption' }, 'تا مانع باز هست این گیت تأیید نمی‌شود. طراح یا ادمین برند هر مانع را می‌بندد یا آن را شرط پیش از ساخت می‌کند.') : null);
+        gateBlocked ? h('p', { class: 'ds-caption' }, `تا مانع باز هست ${forClient ? 'این بخش' : 'این گیت'} تأیید نمی‌شود. طراح یا ادمین برند هر مانع را می‌بندد یا آن را شرط پیش از ساخت می‌کند.`) : null);
     }
     const resolveBlocker = (id, change) => act(() => api.patch(`/projects/${project.id}/blockers/${id}`, change));
-    const ctx = { projectId: project.id, canRun, blockers: project.blockers, canResolve: canRun && !busy && phase.status !== 'stale', resolveBlocker, imageModel: system.llm.imageModel, etudes: (project.phases.find((p) => p.key === 'identity')?.output?.data?.etudes ?? []).map((e) => String(e.title ?? '')), onProject: (next) => { project = next; draw(); } };
+    const ctx = { projectId: project.id, canRun, blockers: project.blockers, canResolve: canRun && !busy && phase.status !== 'stale', resolveBlocker, images: system.images, etudes: (project.phases.find((p) => p.key === 'identity')?.output?.data?.etudes ?? []).map((e) => String(e.title ?? '')), onProject: (next) => { project = next; draw(); } };
     return h('div', { class: 'card' },
       h('div', { class: 'card-header' },
-        h('div', { class: 'stack-sm' }, h('div', { class: 'ds-eyebrow' }, `فاز ${formatNumber(phase.index)} · ${phase.kind === 'ai' ? 'مدل، با کنترل کد' : 'محاسبه با کد'}`), h('h2', { class: 'ds-h2' }, phase.title), h('p', { class: 'muted' }, phase.summary)),
+        h('div', { class: 'stack-sm' }, forClient ? null : h('div', { class: 'ds-eyebrow' }, `فاز ${formatNumber(phase.index)} · ${phase.kind === 'ai' ? 'مدل، با کنترل کد' : 'محاسبه با کد'}`), h('h2', { class: 'ds-h2' }, phase.title), forClient ? null : h('p', { class: 'muted' }, phase.summary)),
         h('div', { class: 'row' }, badge(label.text, label.tone), actions)),
       h('div', { class: 'card-body' },
         notice ? alertBox(notice.text, notice.tone) : null,
-        busy ? h('p', { class: 'muted', role: 'status' }, phase.kind === 'ai' ? 'مدل در حال کار است؛ ممکن است تا چند دقیقه طول بکشد.' : 'در حال محاسبه…') : null,
-        phase.status === 'locked' ? alertBox(`اول این‌ها کامل و تأیید شود: ${phase.blockedBy.join('، ')}`, 'info') : null,
-        phase.status === 'stale' && out ? alertBox('چیزی که این خروجی به آن وابسته است عوض شده. خروجی زیر قدیمی است؛ مرحله را دوباره اجرا کنید.', 'warning') : null,
+        busy ? h('p', { class: 'muted', role: 'status' }, forClient ? 'در حال ثبت…' : phase.kind === 'ai' ? 'مدل در حال کار است؛ ممکن است تا چند دقیقه طول بکشد.' : 'در حال محاسبه…') : null,
+        phase.status === 'locked' ? alertBox(forClient ? 'هنوز نوبت این بخش نرسیده است.' : `اول این‌ها کامل و تأیید شود: ${phase.blockedBy.join('، ')}`, 'info') : null,
+        phase.status === 'stale' && out ? alertBox(forClient ? 'چیزی که این بخش به آن وابسته است عوض شده؛ طراح آن را دوباره می‌سازد.' : 'چیزی که این خروجی به آن وابسته است عوض شده. خروجی زیر قدیمی است؛ مرحله را دوباره اجرا کنید.', 'warning') : null,
         out?.warnings?.length ? h('div', { class: 'alert warning' }, h('strong', {}, 'نکته‌هایی که کد پیدا کرد'), h('ul', { class: 'stack-sm' }, out.warnings.map((w) => h('li', {}, w)))) : null,
         gate,
-        out ? [renderPhase(phase.key, out.data, ctx), h('p', { class: 'ds-caption' }, `ساخته‌شده در ${formatDate(out.createdAt)} · `, h('span', { class: 'ltr' }, out.model))]
-          : phase.status !== 'locked' ? h('div', { class: 'empty' }, h('p', {}, 'این مرحله هنوز اجرا نشده است.'), canRun ? h('p', { class: 'ds-caption' }, 'با دکمهٔ «اجرا» شروع کنید.') : null) : null));
+        out ? [renderPhase(phase.key, out.data, ctx), h('p', { class: 'ds-caption' }, `ساخته‌شده در ${formatDate(out.createdAt)}`, out.model ? [' · ', h('span', { class: 'ltr' }, out.model)] : null)]
+          : phase.status !== 'locked' ? h('div', { class: 'empty' }, h('p', {}, forClient ? 'این بخش هنوز آماده نشده است.' : 'این مرحله هنوز اجرا نشده است.'), canRun ? h('p', { class: 'ds-caption' }, 'با دکمهٔ «اجرا» شروع کنید.') : null) : null));
   }
 
   function draw() {
@@ -244,7 +246,7 @@ export async function projectPage({ params, state, link }) {
         link('/projects', { class: 'btn outline' }, 'همهٔ پروژه‌ها')),
       h('nav', { class: 'stepper', 'aria-label': 'مراحل پروژه' },
         step('form', '✎', 'بریف', briefIncomplete() ? 'ناقص' : 'کامل', briefIncomplete() ? 'stale' : 'done'),
-        project.phases.map((p) => { const { text, step: tone } = phaseStatusOf(p, openBlockers); return step(p.key, formatNumber(p.index), p.title, `${text}${p.gate !== null ? ` · گیت ${formatNumber(p.gate)}` : ''}`, tone); })),
+        project.phases.map((p) => { const { text, step: tone } = phaseStatusOf(p, openBlockers); return step(p.key, forClient ? (tone === 'approved' || tone === 'done' ? '✓' : '•') : formatNumber(p.index), p.title, `${text}${p.gate ? ` · گیت ${formatNumber(p.gate)}` : ''}`, tone); })),
       selected === 'form' ? briefForm() : phasePanel(project.phases.find((p) => p.key === selected)));
   }
 

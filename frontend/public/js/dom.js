@@ -87,14 +87,16 @@ export function renderOutput(data, skip = []) {
 export function takeoffTable(takeoff) {
   const money = (n) => formatNumber(Math.round(n));
   const note = laborNoteOf(takeoff);
+  // A client gets the quantities without the rate and amount of each row.
+  const priced = takeoff.rows.some((r) => r.rate !== undefined);
   return h('div', { class: 'stack-sm' },
     h('div', { class: 'row' }, h('strong', { class: 'ds-h3' }, `جمع برآورد: ${money(takeoff.total)} تومان`), badge('محاسبه با کد', 'info')),
     note ? h('p', { class: 'ds-caption' }, note) : null,
     h('p', { class: 'ds-caption' }, 'نرخ‌ها نمونه‌اند و قیمت بازار نیستند.'),
     h('div', { class: 'table-wrap' }, h('table', {},
-      h('thead', {}, h('tr', {}, ['کد', 'شرح', 'واحد', 'خالص', 'با پرت', 'نرخ', 'مبلغ'].map((t, i) => h('th', { class: i > 2 ? 'end' : '' }, t)))),
+      h('thead', {}, h('tr', {}, ['کد', 'شرح', 'واحد', 'خالص', 'با پرت', ...(priced ? ['نرخ', 'مبلغ'] : [])].map((t, i) => h('th', { class: i > 2 ? 'end' : '' }, t)))),
       h('tbody', {}, takeoff.rows.map((r) => h('tr', {},
         h('td', { class: 'ds-mono' }, r.id), h('td', {}, r.name), h('td', {}, r.unit),
         h('td', { class: 'end num' }, formatNumber(r.net)), h('td', { class: 'end num' }, formatNumber(r.qty)),
-        h('td', { class: 'end num' }, money(r.rate)), h('td', { class: 'end num' }, money(r.amount))))))));
+        priced ? [h('td', { class: 'end num' }, money(r.rate)), h('td', { class: 'end num' }, money(r.amount))] : null))))));
 }
