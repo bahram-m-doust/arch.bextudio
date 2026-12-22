@@ -1,7 +1,7 @@
 import { api, ApiError, errorText } from '../api.js';
 import { alertBox, badge, field, h, mount, nextId, openDialog } from '../dom.js';
 import { renderPhase } from './views.js';
-import { formatDate, formatNumber, openBlockersText, phaseStatusOf } from '../helpers.js';
+import { canUndoDecision, formatDate, formatNumber, openBlockersText, phaseStatusOf } from '../helpers.js';
 import { listView } from './list.js';
 
 const RUN_ROLES = ['admin', 'brand_admin', 'designer'];
@@ -154,6 +154,33 @@ export async function projectPage({ params, state, link }) {
         canRun ? h('div', { class: 'sticky-actions' }, h('span', { class: 'ds-caption' }, 'تغییر بریف، خروجی‌های ساخته‌شده را «نیازمند اجرای دوباره» می‌کند.'), h('button', { class: 'btn', type: 'button', disabled: busy, onclick: save }, busy ? 'در حال ذخیره…' : 'ذخیرهٔ بریف')) : null));
   }
 
+  /** Asks before a rejection or a changed decision: what becomes stale, and the reason. Resolves with the reason, or nothing. */
+  async function askReason(phase, approve) {
+    let impact;
+    try {
+      impact = (await api.get(`/projects/${project.id}/phases/${phase.key}/decision/impact`)).data;
+    } catch (error) {
+      notice = { tone: 'error', text: errorText(error) };
+      draw();
+      return undefined;
+    }
+    return openDialog(approve ? `تأیید دوبارهٔ «${phase.title}»` : `رد «${phase.title}»`, (close) => {
+      const reason = h('textarea', { class: 'textarea', id: nextId(), required: true, maxlength: 2000 });
+      const message = h('div', {});
+      return h('form', { class: 'stack', novalidate: true, onsubmit: (event) => {
+        event.preventDefault();
+        if (reason.value.trim()) return close(reason.value.trim());
+        mount(message, alertBox('دلیل را بنویسید.'));
+        return reason.focus();
+      } },
+      impact.stale.length
+        ? h('div', { class: 'alert warning' }, h('strong', {}, `${formatNumber(impact.stale.length)} خروجی قدیمی می‌شود و باید دوباره اجرا شود:`), h('ul', { class: 'stack-sm' }, impact.stale.map((s) => h('li', {}, s.title))))
+        : h('p', { class: 'muted' }, 'هیچ خروجی دیگری قدیمی نمی‌شود.'),
+      message, field('دلیل (اجباری)', reason),
+      h('div', { class: 'row-end' }, h('button', { class: 'btn outline', type: 'button', onclick: () => close(undefined) }, 'انصراف'), h('button', { class: approve ? 'btn' : 'btn danger', type: 'submit' }, approve ? 'تأیید می‌کنم' : 'رد می‌کنم')));
+    });
+  }
+
   function phasePanel(phase) {
     const openBlockers = project.progress.openBlockers;
     const gateBlocked = phase.key === 'docs' && openBlockers > 0;
@@ -167,16 +194,23 @@ export async function projectPage({ params, state, link }) {
     }
     let gate = null;
     if (phase.gate !== null && out && (phase.status === 'done' || phase.status === 'approved' || phase.status === 'rejected')) {
-      const note = h('input', { class: 'input', id: nextId(), value: out.decisionNote ?? '', disabled: !canDecide || busy, placeholder: 'یادداشت تصمیم (اختیاری)', 'aria-label': 'یادداشت تصمیم' });
-      const decide = (approve) => act(() => api.post(`/projects/${project.id}/phases/${phase.key}/decision`, { approve, note: note.value }), () => {
+      const decided = phase.status !== 'done';
+      const note = h('input', { class: 'input', id: nextId(), disabled: busy, placeholder: 'یادداشت تصمیم (اختیاری)', 'aria-label': 'یادداشت تصمیم' });
+      const send = (body) => act(() => api.post(`/projects/${project.id}/phases/${phase.key}/decision`, body), () => {
         const next = project.phases[phase.index + 1];
-        if (approve && canRun && next && next.status === 'ready') selected = next.key;
+        if (body.approve && canRun && next && next.status === 'ready') selected = next.key;
       });
+      const ask = async (approve) => {
+        const reason = await askReason(phase, approve);
+        if (reason) await send({ approve, note: reason, ...(decided ? { confirm: true } : {}) });
+      };
       gate = h('div', { class: `tile ${phase.status === 'approved' && !gateBlocked ? 'good' : 'attention'}` },
-        h('div', { class: 'row' }, h('strong', { class: 'grow' }, `گیت ${formatNumber(phase.gate)}: ${phase.status === 'approved' ? 'تأیید شده' : phase.status === 'rejected' ? 'رد شده' : 'منتظر تأیید انسان'}${gateBlocked ? `، با ${openBlockersText(openBlockers)}` : ''}`), out.decidedAt ? h('span', { class: 'ds-caption' }, formatDate(out.decidedAt)) : null),
-        canDecide ? h('div', { class: 'row' }, note,
-          h('button', { class: 'btn', type: 'button', disabled: busy || phase.status === 'approved' || gateBlocked, onclick: () => decide(true) }, 'تأیید'),
-          h('button', { class: 'btn outline', type: 'button', disabled: busy || phase.status === 'rejected', onclick: () => decide(false) }, 'رد'))
+        h('div', { class: 'row' }, h('strong', { class: 'grow' }, `گیت ${formatNumber(phase.gate)}: ${phase.status === 'approved' ? 'تأیید شده' : phase.status === 'rejected' ? 'رد شده' : 'منتظر تأیید انسان'}${gateBlocked ? `، با ${openBlockersText(openBlockers)}` : ''}`), decided && out.decidedAt ? h('span', { class: 'ds-caption' }, formatDate(out.decidedAt)) : null),
+        decided && out.decisionNote ? h('p', {}, out.decisionNote) : null,
+        canDecide ? h('div', { class: 'row' }, decided ? null : note,
+          phase.status === 'approved' ? null : h('button', { class: 'btn', type: 'button', disabled: busy || gateBlocked, onclick: () => (decided ? ask(true) : send({ approve: true, note: note.value })) }, 'تأیید'),
+          phase.status === 'rejected' ? null : h('button', { class: 'btn outline', type: 'button', disabled: busy, onclick: () => ask(false) }, 'رد…'),
+          canUndoDecision(phase, project.phases, state.user.id) ? h('button', { class: 'btn ghost', type: 'button', disabled: busy, onclick: () => act(() => api.post(`/projects/${project.id}/phases/${phase.key}/decision/undo`)) }, 'برگرداندن این تصمیم') : null)
           : h('p', { class: 'ds-caption' }, 'تأیید این گیت با کارفرما یا ادمین برند است.'),
         gateBlocked ? h('p', { class: 'ds-caption' }, 'تا مانع باز هست این گیت تأیید نمی‌شود. طراح یا ادمین برند هر مانع را می‌بندد یا آن را شرط پیش از ساخت می‌کند.') : null);
     }

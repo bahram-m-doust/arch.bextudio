@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
 // @ts-ignore plain JavaScript module shared with the browser
-import { BLOCKER_OWNERS, buildListQuery, decodeJwt, isJwtExpired, laborNoteOf, matchRoute, phaseStatusOf, safeRedirectPath, torobSearchUrl } from '../public/js/helpers.js';
+import { BLOCKER_OWNERS, buildListQuery, canUndoDecision, decodeJwt, isJwtExpired, laborNoteOf, matchRoute, phaseStatusOf, safeRedirectPath, torobSearchUrl } from '../public/js/helpers.js';
 import { createFrontend, loadPublicConfig, parseEnvFile } from '../server.ts';
 import { BLOCKER_OWNERS as API_BLOCKER_OWNERS } from '../../backend/src/studio/blockers.ts';
 import { RATE_CATALOG } from '../../backend/src/studio/takeoff.ts';
@@ -29,6 +29,15 @@ test('a review with open blockers never reads as approved', () => {
   assert.equal(phaseStatusOf({ key: 'docs', status: 'stale' }, 8).text, 'نیاز به اجرای دوباره');
   assert.equal(phaseStatusOf({ key: 'space', status: 'approved' }, 8).text, 'تأییدشده');
   assert.deepEqual(BLOCKER_OWNERS, API_BLOCKER_OWNERS);
+});
+
+test('undo is offered only for my own decision that nothing later rests on', () => {
+  const gate = { index: 5, status: 'rejected', output: { decidedBy: 'me', previousDecisions: [{ status: 'approved' }] } };
+  assert.equal(canUndoDecision(gate, [gate, { index: 6, status: 'stale' }], 'me'), true);
+  assert.equal(canUndoDecision(gate, [gate], 'someone'), false);
+  assert.equal(canUndoDecision({ ...gate, output: { decidedBy: 'me' } }, [gate], 'me'), false, 'an earlier version kept no history');
+  assert.equal(canUndoDecision({ ...gate, status: 'approved' }, [gate, { index: 6, status: 'done' }], 'me'), false);
+  assert.equal(canUndoDecision({ ...gate, status: 'stale' }, [gate], 'me'), false);
 });
 
 test('every equipment item, and nothing else, has a Torob search address', () => {

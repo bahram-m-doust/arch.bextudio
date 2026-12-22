@@ -86,6 +86,11 @@ export function phaseStatusOf(phase, openBlockers) {
   return { text: STATUS_LABELS[phase.status], tone: STATUS_TONE[phase.status], step: phase.status };
 }
 
+/** Whether to offer undo: my own decision, with an earlier state to return to, and no later output resting on it. */
+export const canUndoDecision = (phase, phases, userId) => Boolean(phase.output?.previousDecisions?.length)
+  && phase.output.decidedBy === userId && (phase.status === 'approved' || phase.status === 'rejected')
+  && !phases.some((p) => p.index > phase.index && ['done', 'approved', 'rejected'].includes(p.status));
+
 /** Persian labels for the keys that appear in phase outputs. Unknown keys are shown as they are. */
 export const KEY_LABELS = {
   summary: 'خلاصه', unknowns: 'مجهولات', question: 'پرسش', why: 'چرا مهم است', assumption: 'فرض', assumptions: 'فرض‌ها', brand_refs: 'ارجاع به دانش برند',

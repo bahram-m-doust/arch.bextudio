@@ -34,7 +34,7 @@ async function call(method: string, path: string, token?: string, body?: unknown
   return { status: response.status, body: await response.json() };
 }
 const login = async (email: string, password: string): Promise<string> => (await call('POST', '/auth/login', undefined, { email, password })).body.data.accessToken;
-const decide = (id: string, phase: string, approve = true) => call('POST', `/projects/${id}/phases/${phase}/decision`, tokens.client, { approve });
+const decide = (id: string, phase: string, approve = true) => call('POST', `/projects/${id}/phases/${phase}/decision`, tokens.client, { approve, confirm: true, note: 'دلیل نمونه' });
 const statuses = (project: any): string[] => project.phases.map((p: any) => p.status);
 const listed = async (id: string): Promise<any> => (await call('GET', '/projects?limit=100', tokens.client)).body.data.find((p: any) => p.id === id);
 const read = async (id: string): Promise<any> => (await call('GET', `/projects/${id}`, tokens.client)).body.data;

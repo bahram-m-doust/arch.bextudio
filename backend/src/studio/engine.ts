@@ -11,7 +11,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Blocker, Brand, Db, KnowledgeDoc, PhaseOutput, Project } from '../common/db.ts';
-import { conflict, HttpError, notFound } from '../common/errors.ts';
+import { badRequest, conflict, forbidden, HttpError, notFound } from '../common/errors.ts';
 import type { AuthUser } from '../common/roles.ts';
 import type { ImageClient, LlmClient } from './llm.ts';
 import { collectBrandRefs, experienceCoverage, OUTPUT_SHAPES, PHASE_BY_KEY, PHASES, validateOutput, type PhaseDef } from './phases.ts';
@@ -26,6 +26,16 @@ export interface PhaseState {
   /** Why a locked phase cannot run yet. */
   blockedBy: string[];
   output: PhaseOutput | null;
+}
+
+/** "What if this output had that status?", for showing the effect of a decision before it is made. */
+interface Assumed { id: string; status: PhaseOutput['status'] }
+
+export interface DecisionImpact {
+  /** The decision this describes: rejecting, or for a rejected output approving it again. */
+  approve: boolean;
+  /** Outputs that are valid now and would become stale. */
+  stale: Array<{ key: string; title: string }>;
 }
 
 /** The brief every skill reads: the structured form, then any free text. */
@@ -119,7 +129,7 @@ export class Engine {
   }
 
   /** Hash of everything a phase's output depends on. */
-  inputHash(project: Project, phase: PhaseDef): string {
+  inputHash(project: Project, phase: PhaseDef, assumed?: Assumed): string {
     const brand = this.brand(project);
     const skill = phase.skill ? this.db.data.skills.find((s) => s.id === phase.skill) : null;
     return sha({
@@ -132,12 +142,12 @@ export class Engine {
       skill: skill ? [skill.version, skill.instructions, skill.enabled] : null,
       deps: phase.deps.map((dep) => {
         const out = this.output(project.id, dep);
-        return out ? [out.id, out.status] : null;
+        return out ? [out.id, out.id === assumed?.id ? assumed.status : out.status] : null;
       }),
     });
   }
 
-  states(project: Project): PhaseState[] {
+  states(project: Project, assumed?: Assumed): PhaseState[] {
     const states: PhaseState[] = [];
     const satisfied = new Map<string, boolean>();
     for (const phase of PHASES) {
@@ -146,8 +156,8 @@ export class Engine {
       let status: PhaseStatus;
       if (blockedBy.length) status = output ? 'stale' : 'locked';
       else if (!output) status = 'ready';
-      else if (output.inputHash !== this.inputHash(project, phase)) status = 'stale';
-      else status = output.status;
+      else if (output.inputHash !== this.inputHash(project, phase, assumed)) status = 'stale';
+      else status = output.id === assumed?.id ? assumed.status : output.status;
       // A gated phase unlocks the next one only once approved; an ungated one as soon as it is done.
       satisfied.set(phase.key, phase.gate === null ? status === 'done' || status === 'approved' : status === 'approved');
       states.push({ key: phase.key, index: phase.index, title: phase.title, kind: phase.kind, gate: phase.gate, summary: phase.summary, skill: phase.skill, status, blockedBy, output });
@@ -501,21 +511,64 @@ export class Engine {
     this.db.save();
   }
 
-  /** A gate decision is bound to the exact output it was made on: a stale output cannot be approved. */
-  decide(project: Project, phaseKey: string, approve: boolean, note: string, user: AuthUser): PhaseOutput {
+  /** The output a gate decision is about. It is bound to that exact output: nothing is decided on a stale one. */
+  private decidable(project: Project, phaseKey: string): PhaseOutput {
     const phase = PHASE_BY_KEY[phaseKey];
     if (!phase) throw notFound('Phase');
     if (phase.gate === null) throw conflict('NO_GATE', 'This phase has no approval gate');
     const state = this.states(project).find((s) => s.key === phaseKey);
     if (!state?.output || state.status === 'locked' || state.status === 'ready') throw conflict('NOTHING_TO_DECIDE', 'Run the phase first');
     if (state.status === 'stale') throw conflict('OUTPUT_STALE', 'Something this output depends on has changed. Run the phase again before deciding.');
-    const open = approve && phase.key === 'docs' ? openCount(this.blockers(project)) : 0;
-    if (open) throw conflict('OPEN_BLOCKERS', `${open} blockers are still open. Close each one or make it a condition before the build.`);
-    state.output.status = approve ? 'approved' : 'rejected';
-    state.output.decidedBy = user.id;
-    state.output.decidedAt = new Date().toISOString();
-    state.output.decisionNote = note;
-    this.db.save();
     return state.output;
+  }
+
+  /** Outputs that are valid now and would be stale if this output had the given status. */
+  private staleAfter(project: Project, output: PhaseOutput, status: PhaseOutput['status']): Array<{ key: string; title: string }> {
+    const now = this.states(project);
+    return this.states(project, { id: output.id, status })
+      .filter((s, i) => s.status === 'stale' && now[i]?.status !== 'stale')
+      .map((s) => ({ key: s.key, title: s.title }));
+  }
+
+  decisionImpact(project: Project, phaseKey: string): DecisionImpact {
+    const output = this.decidable(project, phaseKey);
+    const approve = output.status === 'rejected';
+    return { approve, stale: this.staleAfter(project, output, approve ? 'approved' : 'rejected') };
+  }
+
+  /** Rejecting needs a reason. Replacing an earlier decision also needs `confirm`, because it can make later outputs stale. */
+  decide(project: Project, phaseKey: string, decision: { approve: boolean; note: string; confirm: boolean }, user: AuthUser): PhaseOutput {
+    const output = this.decidable(project, phaseKey);
+    const status = decision.approve ? 'approved' : 'rejected';
+    if (output.status === status) throw conflict('ALREADY_DECIDED', `This output is already ${status}.`);
+    const open = decision.approve && phaseKey === 'docs' ? openCount(this.blockers(project)) : 0;
+    if (open) throw conflict('OPEN_BLOCKERS', `${open} blockers are still open. Close each one or make it a condition before the build.`);
+    const replaces = output.status !== 'done';
+    if (replaces && !decision.confirm) throw conflict('CONFIRM_REQUIRED', 'This gate already has a decision. Confirm that you want to change it.');
+    if ((replaces || !decision.approve) && !decision.note) throw badRequest('Give the reason for this decision', [{ field: 'note', message: 'Required' }], 'REASON_REQUIRED');
+
+    output.previousDecisions = [...(output.previousDecisions ?? []), { status: output.status, decidedBy: output.decidedBy, decidedAt: output.decidedAt, decisionNote: output.decisionNote }];
+    Object.assign(output, { status, decidedBy: user.id, decidedAt: new Date().toISOString(), decisionNote: decision.note });
+    this.db.save();
+    return output;
+  }
+
+  /**
+   * Takes back the last decision and restores the one before it. Later outputs
+   * that were made from the earlier decision are valid again, because their
+   * hash holds that status. It is for a slip of the person who decided: anyone
+   * else changes the decision instead, with a reason. It never makes an output
+   * stale, so once later work rests on a decision it can only be changed.
+   */
+  undoDecision(project: Project, phaseKey: string, user: AuthUser): PhaseOutput {
+    const output = this.decidable(project, phaseKey);
+    const earlier = output.previousDecisions?.at(-1);
+    if (!earlier) throw conflict('NOTHING_TO_UNDO', 'There is no decision to undo');
+    if (output.decidedBy !== user.id) throw forbidden('NOT_YOUR_DECISION', 'Only the person who made this decision can undo it. Change the decision instead.');
+    if (this.staleAfter(project, output, earlier.status).length) throw conflict('UNDO_EXPIRED', 'Later phases already rest on this decision. Change the decision instead.');
+    Object.assign(output, earlier);
+    output.previousDecisions = output.previousDecisions?.slice(0, -1);
+    this.db.save();
+    return output;
   }
 }
